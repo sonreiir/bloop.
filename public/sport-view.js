@@ -1,4 +1,4 @@
-import { clamp, sports } from './sports.js'
+import { clamp, sight, sports } from './sports.js'
 import { drawField } from './fields.js'
 import { playerColor } from './lobby.js'
 
@@ -8,8 +8,8 @@ const hints = {
     'Seitlich neigen zum Zielen und Lenken. Zum Werfen kurz nach vorn kippen oder hochwischen.',
   ],
   archery: [
-    'Mit dem Finger zielen. Zum Schießen loslassen. Halte etwas vor!',
-    'Mit dem Handy zielen. Tippe auf die Wiese und lass los, um zu schießen.',
+    'Mit dem Finger gegen den Wind zielen. Zum Schießen loslassen.',
+    'Gegen den Wind neigen. Zum Schießen das Feld berühren und loslassen.',
   ],
   slalom: [
     'Nach links oder rechts ziehen zum Lenken. Loslassen zum Geradeausfahren.',
@@ -125,8 +125,8 @@ function controls(canvas, id, send) {
   function aim(e) {
     if (tilt) return
     const r = canvas.getBoundingClientRect()
-    x = clamp(((e.clientX - r.left) / r.width - 0.5) * 3)
-    y = clamp(((e.clientY - r.top) / r.height * 360 - 168) / 160)
+    x = clamp(((e.clientX - r.left) / r.width * 480 - sight.x) / sight.scale)
+    y = clamp(((e.clientY - r.top) / r.height * 360 - sight.y) / sight.scale)
   }
   canvas.onpointerdown = (e) => {
     if (drag || e.button !== 0) return
@@ -160,22 +160,28 @@ export function startView(state, game, act) {
   const cols = team.length <= 2 ? team.length : Math.ceil(team.length / 2)
   grid.style.setProperty('--cols', cols)
   grid.style.setProperty('--rows', Math.ceil(team.length / cols))
-  const views = team.map((p) => {
+  const width = team.length > 6 ? 256 : team.length > 2 ? 448 : host ? 800 : 720
+  const views = team.map((p, index) => {
     const el = document.createElement('section')
     el.className = 'lane'
     el.style.setProperty('--jersey', playerColor(p))
-    el.innerHTML = '<div><b></b><output></output></div><canvas width="960" height="720"></canvas>'
+    el.innerHTML = '<div><b></b><output></output></div><canvas></canvas>'
     el.querySelector('b').textContent = p.name
     el.querySelector('b').title = p.name
     const canvas = el.querySelector('canvas')
-    if (team.length > 4) {
-      canvas.width = 480
-      canvas.height = 360
-    }
+    canvas.width = width
+    canvas.height = width * .75
     grid.append(el)
-    return { p, el, c: canvas.getContext('2d'), output: el.querySelector('output') }
+    return { p, index, el, color: playerColor(p), c: canvas.getContext('2d'), output: el.querySelector('output') }
   })
   let field = state.game.field
+  const { range } = state.game
+  let scene, stopped = false
+  import('./3d/scene.js').then(({ createScene }) => {
+    if (stopped) return
+    scene = createScene(game.id, field.seed, range, width, team.length)
+    if (scene) grid.dataset.renderer = 'webgl'
+  }).catch((error) => console.warn('3D nicht verfügbar. Spiele mit Canvas weiter.', error))
   const start = performance.now() + state.start - state.now
   const elapsed = () => (performance.now() - start) / 1000
   const send = (input) => {
@@ -192,19 +198,36 @@ export function startView(state, game, act) {
     const label = t < 0 ? 'Start in ' + Math.ceil(-t) : Math.max(0, Math.ceil(seconds - t)) + ' s'
     if (clock.textContent !== label) clock.textContent = label
     ready.hidden = t >= 0
-    for (const { p, el, c, output } of views) {
+    const activeScene = scene?.available() ? scene : null
+    const time = Math.max(field.time, Math.min(t, field.time + 0.07))
+    for (const view of views) {
+      const { p, el, output } = view
       const a = field.athletes[p.slot]
-      const progress = game.id === 'archery' && !host ? 'Pfeil ' + Math.min(5, a.count + 1) + '/5 · ' : ''
+      const progress = game.id === 'archery' && !host ? 'Pfeil ' + Math.min(5, a.count + 1) + '/5 · '
+        : game.id === 'bowling' && !host ? 'Wurf ' + Math.min(3, a.count + 1) + '/3 · ' : ''
       const text = progress + a.score + '/' + max + (team.length > 4 ? '' : ' ' + unit)
       if (output.value !== text) output.value = text
       el.classList.toggle('away', !p.online)
       const visual = pad ? { ...a, ...pad.read() } : a
-      drawField(c, game.id, visual, Math.max(field.time, Math.min(t, field.time + 0.07)), field.seed, playerColor(p))
+      // Stationary views need no GPU work until someone moves or fires.
+      const idle = (t < 0 || game.id !== 'slalom') && !a.shot && t - a.hitAt > 0.8
+      const settled = a.done && t - a.hitAt > 1
+      const key = settled ? 'done' + !!activeScene
+        : idle ? [visual.x, visual.y, a.count, !!activeScene].join() : null
+      if (key && key === view.lastFrame) continue
+      view.lastFrame = key
+      view.pending = visual
+      activeScene?.draw(view.index, visual, time, view.color)
+    }
+    for (const view of views) {
+      if (!view.pending) continue
+      drawField(view.c, game.id, view.pending, time, field.seed, view.color, range, activeScene, view.index)
+      view.pending = null
     }
   }
   let frame
   function loop(now) {
-    if (now - lastTime >= 1000 / 40) {
+    if (now - lastTime >= 1000 / (team.length > 4 ? 24 : 40)) {
       lastTime = now
       render()
     }
@@ -220,8 +243,10 @@ export function startView(state, game, act) {
       }
     },
     stop() {
+      stopped = true
       cancelAnimationFrame(frame)
       clearInterval(inputTimer)
+      scene?.dispose()
       if (pad) pad.stop()
     },
   }

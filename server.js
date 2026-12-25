@@ -22,6 +22,10 @@ const lan = Object.values(networkInterfaces())
   .flat()
   .find((i) => !i.internal && i.family === 'IPv4')?.address
 app.use(express.static('public'))
+app.use('/vendor/three', express.static('node_modules/three/build'))
+app.get('/vendor/BufferGeometryUtils.js', (req, res) =>
+  res.sendFile('node_modules/three/examples/jsm/utils/BufferGeometryUtils.js', { root: process.cwd() }),
+)
 app.get('/body.woff2', (req, res) =>
   res.sendFile('node_modules/@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2', {
     root: process.cwd(),
@@ -95,6 +99,7 @@ function sync(r, only) {
       result: r.result,
       game: g && {
         id: g.id,
+        range: g.range,
         field: g.athletes && field(r, p),
         question: g.question,
         options: g.options,

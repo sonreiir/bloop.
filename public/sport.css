@@ -15,12 +15,39 @@
   margin: auto;
   text-align: left;
 }
-.sport-title span {
+.sport-title > span {
   font-size: 15px;
 }
 .sport-title h1 {
   font-size: clamp(32px, 4.4vh, 58px);
 }
+.range-info,
+.range-info span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .38em;
+}
+.range-info {
+  background: #10072f70;
+  border: var(--line);
+  padding: .48em .85em;
+  border-radius: 16px;
+  color: var(--muted);
+  font-size: clamp(15px, 1.24vw, 21px);
+  white-space: nowrap;
+  width: fit-content;
+  margin-left: auto;
+}
+.range-info b { color: white; }
+.range-info .icon { color: #bca3ff; }
+.range-info [role=img] { color: var(--accent); stroke-width: 2.8; }
+.range-info span + span {
+  border-left: var(--line);
+  padding-left: .75em;
+  margin-left: .4em;
+}
+.results .range-info { margin: 15px auto 0; }
 #sport-clock {
   margin-left: auto;
   font: 800 clamp(20px, 3.5vh, 44px) Body;
@@ -123,7 +150,7 @@
   .sport-title {
     gap: 6px;
   }
-  .sport-title span {
+  .sport-title > span {
     font-size: 12px;
     white-space: nowrap;
   }
@@ -141,7 +168,7 @@
   }
 }
 @media (max-width: 360px), (max-height: 540px) {
-  .sport-title span { display: none; }
+  .sport-title > span { display: none; }
   .sport-title h1 { font-size: 24px; }
   .sensors button { padding: 11px 6px; font-size: 14px; }
 }
@@ -181,4 +208,35 @@
     width: 100%;
     margin: 0;
   }
+}
+
+.sport, .results { container-type: inline-size; }
+@container (max-width: 850px) {
+  .sport-title:has(.range-info) { flex-wrap: wrap; }
+  .sport-title h1 { font-size: clamp(21px, 6cqw, 31px); }
+  #sport-clock { font-size: clamp(20px, 6cqw, 28px); }
+  .range-info {
+    order: 1;
+    width: 100%;
+    font-size: clamp(12px, 3.92cqw, 16px);
+    padding: .5em .2em;
+    border-radius: 12px;
+  }
+}
+@container (max-width: 365px) {
+  .range-info span + span { padding-left: .4em; margin-left: 0; }
+  .range-info span { gap: .26em; }
+}
+@container (max-width: 350px) {
+  .sport-title > span { display: none; }
+  .results .range-info { font-size: 11px; }
+  .results .score-labels { font-size: 10px; letter-spacing: 0; }
+}
+@media (max-height: 820px) {
+  .remote .sport:has(.range-info) #sport-ready { display: none; }
+  .stage.remote:has(.range-info) { margin-block: 6px; }
+  .remote .sport:has(.range-info) .minor { padding: 6px; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .remote .range-info { font-size: clamp(11px, 1.95vw, 15px); }
 }

@@ -1,9 +1,10 @@
-import { pins, gateAt, gateRadius, targetAt } from './sports.js'
+import { pins, gateAt, gateRadius, sight, arrowAt } from './sports.js'
 
 const ink = '#182033', snow = '#fffdf5', red = '#ff482e', lemon = '#ffdc54'
 const tau = Math.PI * 2
 
-// Each camera looks into a 480 × 360 scene.
+// Canvas rendering keeps all three games playable while WebGL loads or is unavailable.
+// The shared overlay uses the same 480 × 360 sight coordinates on both renderers.
 function paint(c, fill, stroke, width = 2) {
   if (fill) {
     c.fillStyle = fill
@@ -176,7 +177,7 @@ function slalom(c, a, t, seed, color) {
   c.restore()
 }
 
-function archery(c, a, t, seed, color) {
+function archery(c, a, t, range, color) {
   hills(c, false)
   box(c, 0, 150, 480, 210, '#abd867')
   for (let i = 0; i <= 12; i++) pine(c, i * 43, 160, 0.66 + (i % 5) * 0.19)
@@ -184,32 +185,28 @@ function archery(c, a, t, seed, color) {
     const x = i * 173 % 480, y = 191 + (i * 37) % 163
     line(c, [x - 4, y - 5, x, y, x + 6, y - 7], '#78b452', 3)
   }
-  const target = targetAt(seed, t)
-  const x = 240 + target.x * 160, y = 168 + target.y * 160
-  oval(c, x, y + 87, 74, 8, '#46733555')
-  for (const side of [-1, 1]) line(c, [x + 42 * side, y + 87, x, y - 48], '#804f36', 10)
-  oval(c, x + 4, y + 4, 70, 70, ink)
-  ;[snow, ink, '#55b6fd', red, lemon].forEach((fill, i) => {
-    const r = (5 - i) * 0.086 * 160
-    oval(c, x, y, r, r, fill, ink)
-  })
+  const { x, y, focal, radius, scale } = sight
+  const pixels = focal / range.distance
+  const r = pixels * radius
+  oval(c, x, y + 1.65 * r, r, 8, '#46733555')
+  for (const side of [-1, 1]) line(c, [x + r * 0.62 * side, y + 1.65 * r, x, y - r * 0.7], '#804f36', 8)
+  const rings = [snow, ink, '#55b6fd', red, lemon]
+  for (let i = 10; i > 0; i--)
+    oval(c, x, y, r * i / 10, r * i / 10, rings[Math.floor((i - 1) / 2)], '#11182780', 1)
+  for (const point of a.impacts) {
+    const ax = x + point.x * pixels, ay = y + point.y * pixels
+    line(c, [ax, ay, ax + 8, ay - 15], ink, 3)
+    oval(c, ax + 8, ay - 15, 3, 3, color, ink, 1)
+  }
   const arrow = a.shot
-  if (arrow) {
+  if (arrow && !arrow.impact) {
     const f = Math.min(1, (t - arrow.start) / arrow.duration)
-    const landed = arrow.impact && a.last
-    const ax = landed ? x + arrow.impact.x * 160 : 240 + arrow.x * f * 160
-    const ay = landed ? y + arrow.impact.y * 160 : 350 + (arrow.y * 160 - 182) * f - 78 * Math.sin(f * Math.PI)
-    line(c, [ax, ay, ax + 12, ay - 20], ink, 4)
-    line(c, [ax + 10, ay - 17, ax + 18, ay - 29], snow, 6)
-  } else if (!a.done) {
-    const dx = a.x * 160, dy = a.y * 160
-    place(c, 240 + dx, 168 + dy)
-    for (const [tint, w] of [[ink, 5], [snow, 2]]) {
-      oval(c, 0, 0, 17, 17, null, tint, w)
-      line(c, [-24, 0, 24, 0], tint, w)
-      line(c, [0, -24, 0, 24], tint, w)
-    }
-    c.restore()
+    const point = arrowAt(arrow, range, f)
+    const ax = x + point.x * pixels, ay = y + point.y * pixels + (1 - f) * 165
+    line(c, [ax, ay, ax + 12, ay + 22], ink, 4)
+    line(c, [ax + 10, ay + 18, ax + 18, ay + 30], color, 6)
+  } else if (!arrow && !a.done) {
+    const dx = a.x * scale
     const hand = 240 + dx * 0.4
     line(c, [hand - 145, 343, hand - 57, 310, hand + 57, 310, hand + 145, 343], ink, 15)
     line(c, [hand - 145, 343, hand - 57, 310, hand + 57, 310, hand + 145, 343], color, 9)
@@ -219,20 +216,38 @@ function archery(c, a, t, seed, color) {
   }
 }
 
-export function drawField(c, id, a, t, seed, color) {
+function crosshair(c, a) {
+  const x = sight.x + a.x * sight.scale
+  const y = sight.y + a.y * sight.scale
+  for (const [tint, w] of [[ink, 4], [snow, 1.7]]) {
+    oval(c, x, y, 14, 14, null, tint, w)
+    for (const d of [-1, 1]) {
+      line(c, [x + d * 6, y, x + d * 20, y], tint, w)
+      line(c, [x, y + d * 6, x, y + d * 20], tint, w)
+    }
+  }
+  oval(c, x, y, 2, 2, snow, ink, 1.3)
+}
+
+export function drawField(c, id, a, t, seed, color, range, scene, index) {
   c.setTransform(c.canvas.width / 480, 0, 0, c.canvas.height / 360, 0, 0)
   c.lineCap = c.lineJoin = 'round'
-  if (id === 'bowling') bowling(c, a, t, color)
-  if (id === 'slalom') slalom(c, a, t, seed, color)
-  if (id === 'archery') archery(c, a, t, seed, color)
+  if (scene) {
+    scene.copy(index, c)
+  } else {
+    if (id === 'bowling') bowling(c, a, t, color)
+    if (id === 'slalom') slalom(c, a, t, seed, color)
+    if (id === 'archery') archery(c, a, t, range, color)
+  }
+  if (id === 'archery' && !a.shot && !a.done) crosshair(c, a)
   if (a.done || t - a.hitAt < 0.74) {
     const text = a.done ? 'Fertig!' : !a.last ? 'Daneben' : id === 'bowling' && a.last === 10 ? 'Strike!' : '+' + a.last
-    c.font = '850 32px Body'
+    c.font = '850 25px Body'
     c.textAlign = 'center'
     c.lineWidth = 8
     c.strokeStyle = ink
-    c.strokeText(text, 240, 85)
+    c.strokeText(text, 240, 40)
     c.fillStyle = snow
-    c.fillText(text, 240, 85)
+    c.fillText(text, 240, 40)
   }
 }

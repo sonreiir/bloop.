@@ -59,12 +59,20 @@ async function checkLobby(tv, a, b) {
   console.log('passed lobby touch controls, jump, position sync and reconnect')
 }
 async function checkSports(tv, a, b) {
+  const webgl = await tv.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))
   for (const id of ['bowling', 'archery', 'slalom']) {
     await tv.selectOption('#choice', id)
     await a.waitForFunction((id) => document.querySelector('#choice')?.value === id, id)
     await click(tv, 'start')
     await tv.waitForSelector('.lane:nth-child(2) canvas')
     await a.waitForSelector('.lane canvas')
+    if (webgl) await tv.waitForSelector('.fields[data-renderer="webgl"]')
+    let conditions
+    if (id === 'archery') {
+      conditions = await tv.innerText('.range-info')
+      assert.equal(await a.innerText('.range-info'), conditions)
+      assert.equal(await b.innerText('.range-info'), conditions)
+    }
     const secure = await a.evaluate(() => isSecureContext && !!window.DeviceOrientationEvent)
     if (secure) {
       if (id === 'bowling') {
@@ -102,8 +110,16 @@ async function checkSports(tv, a, b) {
       await b.reload()
       await b.waitForSelector('output:text("10/30 Pins")')
     } else if (id === 'archery') {
-      await canvas.tap()
-      await b.waitForSelector('output:text("Pfeil 2/5")')
+      // Use only the visible measurements to compensate for the crosswind.
+      const [distance, wind] = await b.locator('.range-info b').allTextContents()
+      const metres = parseFloat(distance)
+      const speed = parseFloat(wind.replace(',', '.')) * (conditions.includes('links') ? -1 : 1)
+      const correction = -0.3 * speed * (metres / 50) ** 2 * 2160 / metres
+      await b.mouse.click(box.x + (240 + correction) / 480 * box.width, box.y + 168 / 360 * box.height)
+      await b.waitForSelector('output:text("Pfeil 2/5 · 10/50 Ringe")')
+      await b.reload()
+      await b.waitForSelector('output:text("Pfeil 2/5 · 10/50 Ringe")')
+      assert.equal(await b.innerText('.range-info'), conditions)
     } else {
       await b.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.5)
       await b.mouse.down()

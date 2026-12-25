@@ -27,7 +27,11 @@ Unter **Sport** findet ihr drei Spiele. Ihr spielt gleichzeitig und seht auf dem
 | --- | --- | --- |
 | Bowling | Zum Zielen seitlich neigen, kurz nach vorn kippen und beim Rollen nachsteuern. | Auf der Bahn nach oben wischen und seitlich nachsteuern. Drei Würfe auf je zehn Pins. |
 | Slalom | Das Handy leicht nach links und rechts neigen. | Zur Seite ziehen, zum Geradeausfahren loslassen. Fahrt durch alle zehn Tore. |
-| Bogenschießen | Durch Neigen zielen. Das Spielfeld berühren und zum Schießen loslassen. | Mit dem Finger zielen und loslassen. Die Scheibe bewegt sich auch während des Pfeilflugs. Ihr habt fünf Pfeile. |
+| Bogenschießen | Durch Neigen zielen. Das Spielfeld berühren und zum Schießen loslassen. | Mit dem Finger zielen und loslassen. Ihr habt fünf Pfeile auf die feste Scheibe. |
+
+Beim **Bogenschießen** gelten für alle in einer Runde dieselbe Distanz (15, 20, 25 oder 30 m) und ein konstanter Seitenwind (2,5 bis 6 m/s). Beide Werte stehen auf dem Fernseher und auf jedem Handy. Der Pfeil neben der Windstärke zeigt die Richtung, in die der Wind den Schuss ablenkt. Weht er nach rechts, zielt etwas weiter links. Je länger der Flug, desto stärker die Abweichung. Das Visier gleicht den Höhenunterschied automatisch aus. Die Mitte zählt zehn Ringe, der äußerste Ring einen.
+
+Die drei Sportspiele laden Three.js vom Spielserver. Browser mit WebGL 2 zeigen die 3D-Spielfelder. Ohne WebGL bleibt die 2D-Ansicht mit denselben Regeln und derselben Steuerung spielbar.
 
 Tippe beim Countdown auf **Neigen aktivieren** und erlaube den Sensorzugriff. Halte das Handy mit dem Bildschirm leicht nach oben ruhig in beiden Händen. **Zentrieren** setzt die aktuelle Haltung als neue Mitte. Kleine Bewegungen reichen. Die Sensordaten werden auf dem Handy in Spielbefehle umgerechnet. Bei fehlender Freigabe oder fehlendem Signal bleibt Touch verfügbar.
 

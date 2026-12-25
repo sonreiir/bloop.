@@ -18,7 +18,7 @@ export const games = [
     'Bogenschießen',
     'Sport',
     '#f1498a',
-    'Ziele durch Neigen. Berühre das Spielfeld und lass los, um zu schießen. Fünf Pfeile, bis zu zehn Ringe pro Treffer.',
+    'Fünf Pfeile auf die feste Scheibe. Ziele gegen den Wind. Je weiter die Scheibe entfernt ist, desto stärker wird der Pfeil abgelenkt.',
   ],
   [
     'quiz',

@@ -214,6 +214,16 @@ function controller() {
     'buzzer ' + (g.id === 'react' ? 'signal' : 'primary'),
   )
 }
+function rangeInfo(range) {
+  if (!range) return ''
+  const { distance, wind } = range
+  const direction = wind < 0 ? 'links' : 'rechts'
+  return `<div class="range-info">
+    <span>${icon('ruler-2')}Distanz <b>${distance} m</b></span>
+    <span>${icon('wind')}Wind <b>${Math.abs(wind).toFixed(1).replace('.', ',')} m/s</b>
+      ${icon(wind < 0 ? 'prev' : 'next', 'nach ' + direction)} ${direction}</span>
+  </div>`
+}
 function results() {
   const {
     result: { results, reveal },
@@ -228,6 +238,7 @@ function results() {
     .map((p) => escape(p.name))
     .join(' & ')
   return `<section class="panel results"><h2>${final ? (winners ? winners + (winners.includes(' &amp; ') ? ' gewinnen gemeinsam!' : ' gewinnt!') : players.length === 1 ? 'Keine Punkte' : 'Gleichstand!') : 'Punktestand'}</h2>
+ ${rangeInfo(game.range)}
  ${Array.isArray(reveal) ? keys(reveal) : reveal !== undefined ? `<h3>${game.entries ? '' : 'Auflösung · '}${escape(reveal)}</h3>` : ''}
  ${game.entries ? `<div class="gallery">${game.entries.map((e) => `<div>${entry(e)}<small>${escape(players.find((p) => p.id === e.author)?.name)}</small></div>`).join('')}</div>` : ''}
  <div class="score-labels"><span>Spieler</span><span>${game.field ? 'Treffer' : 'Ergebnis'}</span><span>Runde</span><span>Gesamt</span></div>
@@ -237,7 +248,7 @@ function results() {
 function sportBoard(game) {
   return `<section class="sport">
     <div class="sport-title"><h1>${game.name}</h1>
-      <span>Runde ${state.index + 1}/${state.count}</span><b id="sport-clock"></b></div>
+      <span>Runde ${state.index + 1}/${state.count}</span>${rangeInfo(state.game.range)}<b id="sport-clock"></b></div>
     <div class="fields"></div>
     <div id="sport-ready">${state.host ? game.info : 'Halte dein Handy sicher. Kleine Bewegungen reichen.'}</div>
     ${state.host ? '' : `<p id="hint"></p><div class="sensors">

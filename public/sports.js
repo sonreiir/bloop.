@@ -10,20 +10,38 @@ export const clamp = (n, limit = 1) => Math.max(-limit, Math.min(n, limit))
 export function startSport(game, players) {
   game.seconds = sports[game.id].seconds
   game.seed = Math.floor(Math.random() * 1000)
+  if (game.id === 'archery') game.range = rangeFor(game.seed)
   game.athletes = {}
   game.time = 0
   for (const p of players) {
     game.athletes[p.avatar.slot] = {
       x: 0, y: 0, score: 0, count: 0, last: 0, hitAt: -10, done: false,
       lane: 0, speed: 0, shot: null,
+      ...(game.range && { impacts: [] }),
     }
   }
 }
 
-export function targetAt(seed, t) {
+// Distances and impacts are in metres. Positive wind blows towards screen right.
+export function rangeFor(seed) {
+  const distance = 15 + (seed % 4) * 5
+  const wind = (seed % 8 < 4 ? -1 : 1) * (2.5 + Math.floor(seed / 8) % 8 * 0.5)
+  return { distance, wind }
+}
+
+// The touch pad, camera and server use the same sight in a 480 × 360 viewport.
+export const sight = { x: 240, y: 168, scale: 160, focal: 2160, radius: 0.61 }
+export const arrowSpeed = 50
+
+export function arrowAt(shot, range, fraction) {
+  const { distance, wind } = range
+  const time = shot.duration * fraction
+  const span = distance * sight.scale / sight.focal
+  // The sight is zeroed for the current distance. Gravity bends the path back
+  // to the chosen height. Crosswind adds lateral acceleration during flight.
   return {
-    x: 0.58 * Math.sin(seed + t * 1.05),
-    y: 0.44 * Math.cos(seed + t * 0.73),
+    x: shot.x * span * fraction + 0.5 * (0.6 * wind) * time ** 2,
+    y: shot.y * span * fraction - 4.905 * time * (shot.duration - time),
   }
 }
 
@@ -51,7 +69,7 @@ export function sportInput(game, slot, input) {
     const power = Number.isFinite(input.power) ? Math.max(0.35, clamp(input.power)) : 0.65
     a.shot = { start: game.time, duration: 2.1 - power * 0.85, x: a.x, spin: 0, power }
   } else {
-    a.shot = { start: game.time, duration: 0.32, x: a.x, y: a.y }
+    a.shot = { start: game.time, duration: game.range.distance / arrowSpeed, x: a.x, y: a.y }
   }
 }
 
@@ -81,7 +99,7 @@ function roll(a, t, dt) {
   hit(a, ball.down.filter(Boolean).length, t, 3)
 }
 
-function shoot(a, seed, t) {
+function shoot(a, range, t) {
   const arrow = a.shot
   if (!arrow) return
   if (arrow.impact) {
@@ -90,10 +108,11 @@ function shoot(a, seed, t) {
   }
   const impactTime = arrow.start + arrow.duration
   if (t < impactTime) return
-  const target = targetAt(seed, impactTime)
-  arrow.impact = { x: arrow.x - target.x, y: arrow.y - target.y }
+  arrow.impact = arrowAt(arrow, range, 1)
   const distance = Math.hypot(arrow.impact.x, arrow.impact.y)
-  hit(a, Math.max(0, 10 - 2 * Math.floor(distance / 0.086)), t, 5)
+  const points = Math.max(0, 11 - Math.max(1, Math.ceil(distance / sight.radius * 10)))
+  if (points) a.impacts.push(arrow.impact)
+  hit(a, points, t, 5)
 }
 
 function ski(a, seed, t, dt) {
@@ -111,7 +130,7 @@ export function advanceSport(game, time) {
   for (const a of athletes) {
     if (a.done) continue
     if (game.id === 'bowling') roll(a, time, dt)
-    if (game.id === 'archery') shoot(a, game.seed, time)
+    if (game.id === 'archery') shoot(a, game.range, time)
     if (game.id === 'slalom') ski(a, game.seed, time, dt)
   }
   return athletes.every((a) => a.done && time - a.hitAt >= 0.95)

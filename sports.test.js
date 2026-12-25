@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { answer, round, tally } from './engine.js'
-import { advanceSport, gateAt, sportInput, targetAt } from './public/sports.js'
+import { advanceSport, arrowAt, arrowSpeed, gateAt, rangeFor, sight, sportInput } from './public/sports.js'
 import { axes } from './public/sport-view.js'
 
 function setUp(id) {
@@ -57,14 +57,54 @@ test('bowling can strike, curve into the gutter and only allows three rolls', ()
   assert.equal(result.results[1].points, 0)
 })
 
-test('archery scores at impact, locks a released shot and caps a perfect round at 1000', () => {
-  const { a, game, input, step, players } = setUp('archery')
-  for (let i = 0; i < 5; i++) {
-    const target = targetAt(game.seed, game.time + 0.32)
-    input(target.x, target.y)
-    input(1, 1)
-    step(1.1)
+test('a range has a fixed target, distance and crosswind for every player and shot', () => {
+  const { a, game, input, step } = setUp('archery')
+  const conditions = { ...game.range }
+  assert.deepEqual(conditions, rangeFor(game.seed))
+  input(0, 0)
+  step(0.25)
+  assert.equal(a.count, 0)
+  step(1.1)
+  const other = game.athletes[3]
+  sportInput(game, 3, { x: 0, y: 0, fire: true })
+  input(0, 0)
+  step(0.65)
+  assert.deepEqual(game.range, conditions)
+  assert.deepEqual(a.shot.impact, other.shot.impact)
+  assert.equal(a.shot.impact.y, 0)
+  assert.equal(Math.sign(a.shot.impact.x), Math.sign(conditions.wind))
+  assert.equal(a.score, other.score * 2)
+  assert.ok(a.last < 10)
+})
+
+test('crosswind reverses drift, and a longer shot takes longer and drifts farther', () => {
+  const impact = (distance, wind) => {
+    const { game, a, input, step } = setUp('archery')
+    game.range = { distance, wind }
+    input(0, 0)
+    const expected = arrowAt(a.shot, game.range, 1)
+    step(distance / arrowSpeed + 0.05)
+    assert.deepEqual(a.shot.impact, expected)
+    return { drift: expected.x, duration: a.shot.duration, score: a.score }
   }
+  const near = impact(15, 4)
+  const far = impact(30, 4)
+  assert.equal(near.drift, -impact(15, -4).drift)
+  assert.ok(far.duration > near.duration && far.drift > near.drift && far.score < near.score)
+  assert.ok(impact(30, 6).drift > far.drift)
+  assert.equal(impact(30, 6).score, 0)
+})
+
+test('compensating for wind scores ten, locks aim at release and caps a round at 1000', () => {
+  const { a, game, input, step, players } = setUp('archery')
+  const { distance, wind } = game.range
+  const correction = -0.3 * wind * (distance / arrowSpeed) ** 2 * sight.focal / (distance * sight.scale)
+  for (let i = 0; i < 5; i++) {
+    input(correction, 0)
+    input(1, 1)
+    step(1.4)
+  }
+  assert.equal(a.impacts.length, 5)
   assert.equal(a.score, 50)
   assert.equal(a.done, true)
   assert.equal(tally(game, players).results[0].points, 1000)
