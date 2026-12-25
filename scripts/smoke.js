@@ -104,6 +104,7 @@ async function checkSports(tv, a, b) {
     await tv.waitForSelector('#sport-ready', { state: 'hidden', timeout: 10000 })
     const box = await b.locator('#sport-pad').boundingBox()
     if (id === 'bowling') {
+      await tv.waitForSelector('.aim-clock:text("30 s")')
       if (secure) {
         await motion({ accelerationIncludingGravity: { x: 0, y: 4.9, z: 8.5 } })
         assert.equal(await a.innerText('#sport-pad strong'), 'Hochwischen')
@@ -113,33 +114,47 @@ async function checkSports(tv, a, b) {
         await a.waitForTimeout(250)
         assert.equal(await a.innerText('#turn'), 'Frame 1/3 · Wurf 1')
         await orient(30)
-        await motion({ acceleration: { x: 0, y: 9, z: -5 } })
+        for (const y of [2.8, 3.5, 6, 9]) await motion({ acceleration: { x: 0, y, z: -y * .55 } })
         await a.waitForSelector('#turn:text("Kugel rollt")')
       }
       await swipe(0)
+      const paused = '.lane:nth-child(2) .aim-clock.paused'
+      await tv.waitForSelector(paused)
+      const remaining = await tv.innerText(paused)
+      await b.waitForSelector('#sport-clock.paused')
+      assert.equal(await b.innerText('#sport-clock'), remaining)
       await tv.waitForFunction((expected) =>
         [...document.querySelectorAll('.lane output')].filter((el) => el.value === '10/90 Punkte').length === expected,
         secure ? 2 : 1)
+      await tv.waitForSelector('.lane:nth-child(2) .bowling-call:text("Strike!")')
+      assert.equal(await tv.innerText(paused), remaining)
       await b.reload()
       await b.waitForSelector('#turn:text("Frame 2")')
       await swipe(.25)
       await b.waitForSelector('#turn:text("Wurf 2")')
       await swipe(-.55)
       await tv.waitForSelector('.lane:nth-child(2) .frames[aria-label="Spare"] strong:text("8 /")')
+      await tv.waitForSelector('.lane:nth-child(2) .bowling-call.spare:text("Spare!")')
       await tv.waitForSelector('.lane:nth-child(2) output:text("30/90 Punkte")')
     } else if (id === 'archery') {
       // Use only the visible measurements to compensate for the crosswind.
+      await tv.waitForSelector('#sport-clock:text("30 s")')
+      assert.equal(await b.innerText('#turn'), '1 Pfeil')
       const conditions = await tv.innerText('.range-info')
+      assert.match(conditions, /Wind nach (links|rechts)/)
+      assert.equal(await tv.locator('.wind use').getAttribute('href'),
+        '/icons.svg#arrow-' + (conditions.includes('links') ? 'left' : 'right'))
       const [distance, wind] = await tv.locator('.range-info b').allTextContents()
       const metres = parseFloat(distance)
       const speed = parseFloat(wind.replace(',', '.')) * (conditions.includes('links') ? -1 : 1)
       const correction = -0.3 * speed * (metres / 50) ** 2 * 2160 / metres
       await b.mouse.click(box.x + (.5 + correction / 320) * box.width, box.y + .5 * box.height)
-      await b.waitForSelector('#turn:text("Pfeil 2/5")')
-      await tv.waitForSelector('.lane:nth-child(2) output:text("10/50 Ringe")')
+      await b.waitForSelector('#turn:text("Fertig")')
+      await tv.waitForSelector('.lane:nth-child(2) output:text("10/10 Ringe")')
       await b.reload()
-      await b.waitForSelector('#turn:text("Pfeil 2/5")')
+      await b.waitForSelector('#sport-pad[inert].finished')
       assert.equal(await tv.innerText('.range-info'), conditions)
+      await a.tap('#sport-pad')
     } else {
       await b.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.5)
       await b.mouse.down()
@@ -147,10 +162,13 @@ async function checkSports(tv, a, b) {
       await b.mouse.up()
       await tv.waitForSelector('#sport-clock:text("19 s")')
     }
-    await click(tv, 'skip')
-    await click(tv, 'finish')
+    if (id !== 'archery') {
+      await click(tv, 'skip')
+      await click(tv, 'finish')
+    }
     await a.waitForSelector('.results')
     if (id === 'bowling') assert.equal(await b.innerText('.mine em'), '+333')
+    if (id === 'archery') assert.equal(await b.innerText('.mine em'), '+1000')
     await click(a, 'lobby')
     await tv.waitForSelector('.lobby')
     console.log('passed', id)

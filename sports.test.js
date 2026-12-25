@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { answer, round, tally } from './engine.js'
 import { advanceSport, arrowAt, arrowSpeed, gateAt, rangeFor, sight, sportInput } from './public/sports.js'
 import { axes, forwardPush, tiltAxis } from './public/sport-controls.js'
-import { bowlingScore, marks } from './public/bowling.js'
+import { bowlingScore, bowlingPose, marks, pinPose, resetTime } from './public/bowling.js'
 
 function setUp(id) {
   const players = [0, 3].map((slot) => ({ id: 'player' + slot, avatar: { slot }, score: 0 }))
@@ -130,7 +130,7 @@ test('bowling responds to a forward push and ignores down, lateral and backward 
   assert.equal(forwardPush({ x: 9, y: 4 }, 0, 0), 0)
 })
 
-test('a range has a fixed target, distance and crosswind for every player and shot', () => {
+test('one arrow per person on the same stationary target, distance and crosswind', () => {
   const { a, game, input, step } = setUp('archery')
   const conditions = { ...game.range }
   assert.deepEqual(conditions, rangeFor(game.seed))
@@ -146,7 +146,9 @@ test('a range has a fixed target, distance and crosswind for every player and sh
   assert.deepEqual(a.shot.impact, other.shot.impact)
   assert.equal(a.shot.impact.y, 0)
   assert.equal(Math.sign(a.shot.impact.x), Math.sign(conditions.wind))
-  assert.equal(a.score, other.score * 2)
+  assert.equal(a.score, other.score)
+  assert.equal(a.count, 1)
+  assert.ok(a.done)
   assert.ok(a.last < 10)
 })
 
@@ -172,15 +174,72 @@ test('compensating for wind scores ten, locks aim at release and caps a round at
   const { a, game, input, step, players } = setUp('archery')
   const { distance, wind } = game.range
   const correction = -0.3 * wind * (distance / arrowSpeed) ** 2 * sight.focal / (distance * sight.scale)
-  for (let i = 0; i < 5; i++) {
-    input(correction, 0)
-    input(1, 1)
-    step(1.4)
-  }
-  assert.equal(a.impacts.length, 5)
-  assert.equal(a.score, 50)
+  input(correction, 0)
+  input(1, 1)
+  step(1.4)
+  input(correction, 0)
+  step(1.4)
+  assert.equal(a.count, 1)
+  assert.equal(a.score, 10)
   assert.equal(a.done, true)
-  assert.equal(tally(game, players).results[0].points, 1000)
+  const { results } = tally(game, players)
+  assert.equal(results[0].detail, '10/10 Ringe')
+  assert.equal(results[0].points, 1000)
+})
+
+test('a shot released just before the 30-second deadline counts, a late one does not', () => {
+  for (const id of ['archery', 'bowling']) {
+    const { game, a, step } = setUp(id)
+    assert.equal(game.seconds, 30)
+    const fire = { x: 0, y: 0, fire: true, power: 1 }
+    advanceSport(game, 29.95)
+    sportInput(game, 0, fire, 29.99)
+    sportInput(game, 3, fire, 30)
+    assert.equal(advanceSport(game, 30), false)
+    assert.equal(game.athletes[3].shot, null)
+    assert.ok(game.athletes[3].expired)
+    assert.equal(step(4), true)
+    assert.equal(a.count, 1)
+    if (id === 'bowling') assert.equal(a.score, 10)
+  }
+})
+
+test('bowling grants 30 seconds total per player and pauses through every roll and reset', () => {
+  const { game, a, input, step } = setUp('bowling')
+  let paused = 0
+  for (let n = 0; n < 2; n++) {
+    step(10)
+    input(0, 0)
+    const start = game.time
+    step(2)
+    assert.ok(a.shot.hits)
+    while (a.shot && game.time - start < 5) step(.05)
+    paused += game.time - start
+    assert.ok(Math.abs(a.aimUntil - game.time - (20 - n * 10)) < 1e-6)
+  }
+  assert.equal(advanceSport(game, 30), false)
+  assert.ok(game.athletes[3].expired)
+  assert.equal(a.done, false)
+  assert.equal(advanceSport(game, 30 + paused - .01), false)
+  assert.equal(advanceSport(game, 30 + paused + .01), true)
+  assert.equal(a.score, 30)
+  assert.equal(a.count, 2)
+  assert.ok(a.expired)
+})
+
+test('a fast ball reaches the pins in less than a second and they topple row by row', () => {
+  const { input, a, step } = setUp('bowling')
+  input(0, 0)
+  step(.95)
+  assert.equal(a.call, 'Strike')
+  const pose = (age) => bowlingPose(a, a.hitAt + age)
+  const early = pose(.17)
+  const first = pinPose(a, 0, early)
+  assert.ok(first.fall > 0 && first.fall < 1 && first.height > 0)
+  assert.equal(pinPose(a, 9, early).fall, 0)
+  assert.ok(pinPose(a, 9, pose(.85)).fall > .85)
+  assert.ok(pinPose(a, 0, pose(1)).slide > first.slide)
+  assert.equal(pinPose(a, 0, pose(resetTime - .2)).fall, 0)
 })
 
 test('slalom has one shared course, unwinds stale inputs and finishes after ten gates', () => {

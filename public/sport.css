@@ -3,6 +3,10 @@
   margin: 18px auto;
   padding-bottom: 0;
 }
+@media (min-width: 720px) and (max-height: 920px) {
+  #app:has(.tv .sport) header { padding-block: 12px 4px; }
+  .stage.tv:has(.sport) { margin-block: 8px; }
+}
 .sport-title,
 .lane > div,
 .sensors {
@@ -139,6 +143,70 @@
   border: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+.lane-view {
+  display: block;
+  position: relative;
+  container-type: inline-size;
+  overflow: hidden;
+}
+.bowling-call {
+  --paint: var(--accent);
+  position: absolute;
+  inset: auto 0 11%;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  pointer-events: none;
+  font: 900 12cqw/1 Body;
+  text-transform: uppercase;
+  letter-spacing: -.05em;
+  color: var(--paint);
+  transform: rotate(-5deg);
+  animation: call-in 1.8s var(--since-hit) both;
+}
+.bowling-call.spare { --paint: #82f8ff; }
+.bowling-call.long { font-size: 9.2cqw; }
+.bowling-call::before, .bowling-call::after {
+  content: '';
+  position: absolute;
+  width: 94%;
+  height: 98%;
+  z-index: -1;
+  background: linear-gradient(104deg, transparent 7%, var(--paint) 7% 9%, transparent 9% 11%,
+    #5634ce 11% 22%, #241059 22% 78%, #5634ce 78% 89%, transparent 89% 91%, var(--paint) 91% 93%, transparent 93%);
+  clip-path: polygon(0 26%, 100% 0, 100% 76%, 0 100%);
+  animation: call-streak 1.8s var(--since-hit) both;
+}
+.bowling-call::after {
+  width: 100%;
+  height: 12%;
+  top: 109%;
+  background: var(--paint);
+  clip-path: polygon(14% 0, 79% 0, 73% 80%, 10% 100%);
+}
+.bowling-call strong {
+  font-weight: 900;
+  paint-order: stroke fill;
+  -webkit-text-stroke: .115em #1c0c3f;
+  text-shadow: 0 .075em #1c0c3f, 0 .11em #1c0c3f;
+  transform: skew(-11deg);
+}
+@keyframes call-in {
+  0%, 19% { opacity: 0; transform: translateX(-58%) scale(.36) rotate(-13deg); }
+  30% { opacity: 1; transform: translateX(3%) scale(1.13) rotate(-3deg); }
+  40% { transform: scale(.96) rotate(-6deg); }
+  51%, 88% { opacity: 1; transform: scale(1) rotate(-5deg); }
+  100% { opacity: 0; transform: translateX(90%) scale(.85) rotate(-5deg); }
+}
+@keyframes call-streak {
+  0%, 19% { transform: scaleX(.1); }
+  31% { transform: scaleX(1.18); }
+  44%, 90% { transform: scaleX(1); }
+  100% { transform: scaleX(.6); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bowling-call, .bowling-call::before, .bowling-call::after { animation: none; }
 }
 .tv .fields.bowling { --lane-info: 92px; }
 .frames {

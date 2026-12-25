@@ -56,7 +56,7 @@ function pin(c, x, y, motion) {
   box(c, -5, -24, 10, 3, red)
   c.restore()
 }
-function bowling(c, a, t, color) {
+function bowling(c, a, pose, color) {
   box(c, 0, 0, 480, 360, '#291753')
   for (const dir of [-1, 1]) {
     place(c, 240, 0)
@@ -73,7 +73,7 @@ function bowling(c, a, t, color) {
   c.textAlign = 'center'
   c.fillStyle = '#d2ff69'
   c.font = '850 25px Body'
-  if (!a.shot) c.fillText('Frame ' + a.frames.length + ' · Wurf ' + (a.frames.at(-1).length + 1), 240, 41)
+  if (!a.shot && !a.done) c.fillText('Frame ' + a.frames.length + ' · Wurf ' + (a.frames.at(-1).length + 1), 240, 41)
   const edge = (n, f) => 240 + n * (76 + 134 * f)
   for (let i = -10; i < 10; i++) {
     const strip = (i, f) => edge(i / 10, f)
@@ -85,13 +85,12 @@ function bowling(c, a, t, color) {
     path(c, [x, y, x - 5, y + 10, x + 5, y + 10], '#94483c')
   }
   const b = a.shot
-  const pose = bowlingPose(a, t)
   for (let i = pins.length - 1; i >= 0; i--) {
     const p = pins[i]
     const motion = pinPose(a, i, pose)
     if (motion) pin(c, 240 + p.x * 79, 132 - p.row * 8, motion)
   }
-  if (pose.age > .28) return
+  if (pose.age > .45 || a.expired) return
   const f = pose.progress + pose.age
   const near = (1 - f) / (1 + f * 1.42)
   const x = 240 + pose.x * (80 + near * 84)
@@ -103,7 +102,7 @@ function bowling(c, a, t, color) {
   }
   const r = 13 + 19 * near
   oval(c, x, y, r, r / 3, '#77302466')
-  place(c, x, y - r, r / 32, f * 10)
+  place(c, x, y - r, r / 32, f * 19)
   oval(c, 0, 0, 32, 32, color, ink, 3)
   for (const [dx, dy] of [[-8, -12], [5, -15], [2, -2]]) oval(c, dx, dy, 4, 4, ink)
   line(c, [-23, 0, -21, -8, -17, -14], snow, 4)
@@ -236,31 +235,35 @@ function crosshair(c, a) {
 }
 
 function bowlingFeedback(c, a, age) {
-  if (age < .15 || age >= resetTime && !a.done) return
+  if (age < .34 || age >= resetTime && !a.done) return
   const celebration = a.streak || a.call === 'Spare'
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const scale = reduced ? 1 : .72 + .28 * ease((age - .15) / .16) + .1 * Math.sin(ease((age - .15) / .38) * Math.PI)
-  c.save()
-  if (!reduced && celebration && age < 1.44) {
-    for (let i = 0; i < 32; i++) {
-      const t = age - .15
+  if (celebration) {
+    if (reduced || age > 2.1) return
+    for (let i = 0; i < 60; i++) {
+      const t = age - .34 - .055 * (i % 5)
+      if (t <= 0) continue
       const d = i % 2 ? 1 : -1
-      place(c, 240 + d * (88 + t * (70 + i * 6)), 277 - (165 + (i % 7) * 54) * t + 395 * t * t, 1, i + t * d * 6)
+      const x = 240 + d * (86 + t * (42 + (i % 17) * 14))
+      const y = 277 - (196 + (i % 13) * 40) * t + 448 * t * t
+      place(c, x, y, .65 + .45 * Math.abs(Math.sin(t * 11 + i)), i + t * d * 6)
       box(c, -3, -6, 6, 12, ['#ffe293', '#c4ff64', '#b490ff', '#ff73c0'][i % 4])
       c.restore()
     }
+    return
   }
+  const scale = reduced ? 1 : .72 + .28 * ease((age - .34) / .16) + .1 * Math.sin(ease((age - .34) / .38) * Math.PI)
+  c.save()
   c.translate(240, 288)
   if (!a.done) c.globalAlpha = 1 - ease((age - resetTime + .45) / .32)
   c.scale(scale, scale)
-  c.font = '900 ' + (celebration ? 42 : 30) + 'px Body'
+  c.font = '900 30px Body'
   c.textAlign = 'center'
   c.lineWidth = 10
   c.strokeStyle = '#211039'
-  c.fillStyle = celebration ? '#d2ff69' : snow
-  const title = a.call + (celebration ? '!' : '')
-  c.strokeText(title, 0, 0)
-  c.fillText(title, 0, 0)
+  c.fillStyle = snow
+  c.strokeText(a.call, 0, 0)
+  c.fillText(a.call, 0, 0)
   c.restore()
 }
 
@@ -270,7 +273,14 @@ export function drawField(c, id, a, t, seed, color, range, scene, index) {
   if (scene) {
     scene.copy(index, c)
   } else {
-    if (id === 'bowling') bowling(c, a, t, color)
+    if (id === 'bowling') {
+      const pose = bowlingPose(a, t)
+      const zoom = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : pose.follow
+      place(c, 240, 120 + 36 * zoom, 1 + .68 * zoom)
+      c.translate(-240, -120)
+      bowling(c, a, pose, color)
+      c.restore()
+    }
     if (id === 'slalom') slalom(c, a, t, seed, color)
     if (id === 'archery') archery(c, a, t, range, color)
   }
