@@ -31,13 +31,13 @@ Bei allen drei Sportspielen schaut ihr zum gemeinsamen Bildschirm. Dort seht ihr
 
 Tippt beim Countdown auf **Neigen aktivieren** und erlaubt den Sensorzugriff. Haltet das Handy ruhig mit dem Bildschirm leicht nach oben. **Zentrieren** setzt die aktuelle Haltung als neue Mitte. Ein kleiner Bereich um die Mitte fängt Zittern ab. Je weiter ihr neigt, desto stärker reagiert die Steuerung. Die Sensordaten werden direkt auf eurem Handy in Spielbefehle umgerechnet. Bei fehlender Freigabe oder fehlendem Signal könnt ihr per Touch spielen.
 
-Beim **Bowling** habt ihr 55 Sekunden für drei Frames. Ihr könnt die rollende Kugel durch seitliches Neigen oder Ziehen noch in eine Kurve lenken. Kippen allein löst keinen Wurf aus. Wenn euer Handy keine Beschleunigungsdaten liefert, könnt ihr auch bei aktiver Neigung zum Werfen hochwischen.
+Beim **Bowling** hat jede Person zusammen 30 Sekunden Zielzeit für alle drei Frames. Die eigene Uhr steht auf der Bahn und auf dem Handy. Sie pausiert vom Abwurf bis zum nächsten spielbereiten Ball. Wer kurz vor Ablauf wirft, bekommt den Wurf noch gewertet. Ihr könnt die rollende Kugel durch seitliches Neigen oder Ziehen in eine Kurve lenken. Kippen allein löst keinen Wurf aus. Wenn euer Handy keine Beschleunigungsdaten liefert, könnt ihr auch bei aktiver Neigung zum Werfen hochwischen.
 
 - Ein **Strike (X)** räumt alle zehn Pins im ersten Wurf ab. Die nächsten zwei Würfe zählen als Bonus.
 - Für einen **Spare (/)** räumt ihr im zweiten Wurf die übrigen Pins ab. Der nächste Wurf zählt als Bonus.
 - Im letzten Frame gibt es nach einem Strike zwei Zusatzwürfe, nach einem Spare einen. Fünf Strikes in Folge ergeben die Höchstwertung von 90 Bowlingpunkten.
 
-Beim **Bogenschießen** habt ihr fünf Pfeile. Für alle gelten in einer Runde dieselbe Distanz (15, 20, 25 oder 30 m) und ein konstanter Seitenwind (2,5 bis 6 m/s). Beide Werte stehen auf dem gemeinsamen Bildschirm. Der Pfeil neben der Windstärke zeigt die Richtung, in die der Wind den Schuss ablenkt. Weht er nach rechts, zielt etwas weiter links. Je länger der Flug, desto stärker die Abweichung. Das Visier gleicht den Höhenunterschied automatisch aus. Die Mitte zählt zehn Ringe, der äußerste Ring einen.
+Beim **Bogenschießen** hat jede Person pro Runde genau einen Pfeil und 30 Sekunden zum Zielen. Sobald alle geschossen haben, folgt die Auswertung. Für alle gelten dieselbe Distanz (15, 20, 25 oder 30 m) und ein konstanter Seitenwind (2,5 bis 6 m/s). Beide Werte stehen direkt über den Scheiben. Der große Pfeil zeigt, wohin der Wind den Schuss ablenkt. Weht er nach rechts, zielt etwas weiter links. Je länger der Flug, desto stärker die Abweichung. Die Mitte zählt zehn Ringe und bringt 1.000 Partypunkte.
 
 Nur der Host lädt Three.js vom Spielserver. Browser mit WebGL 2 zeigen die 3D-Spielfelder. Ohne WebGL bleibt die 2D-Ansicht mit denselben Regeln und derselben Steuerung spielbar.
 

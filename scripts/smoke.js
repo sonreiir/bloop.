@@ -126,7 +126,7 @@ async function checkSports(tv, a, b) {
       await tv.waitForFunction((expected) =>
         [...document.querySelectorAll('.lane output')].filter((el) => el.value === '10/90 Punkte').length === expected,
         secure ? 2 : 1)
-      await tv.waitForSelector('.lane:nth-child(2) .bowling-call:text("Strike!")')
+      await tv.waitForSelector('.lane:nth-child(2) .bowling-call strong:text("Strike!")')
       assert.equal(await tv.innerText(paused), remaining)
       await b.reload()
       await b.waitForSelector('#turn:text("Frame 2")')
@@ -134,7 +134,7 @@ async function checkSports(tv, a, b) {
       await b.waitForSelector('#turn:text("Wurf 2")')
       await swipe(-.55)
       await tv.waitForSelector('.lane:nth-child(2) .frames[aria-label="Spare"] strong:text("8 /")')
-      await tv.waitForSelector('.lane:nth-child(2) .bowling-call.spare:text("Spare!")')
+      await tv.waitForSelector('.lane:nth-child(2) .bowling-call.spare strong:text("Spare!")')
       await tv.waitForSelector('.lane:nth-child(2) output:text("30/90 Punkte")')
     } else if (id === 'archery') {
       // Use only the visible measurements to compensate for the crosswind.
