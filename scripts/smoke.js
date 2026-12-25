@@ -51,6 +51,68 @@ async function checkLobby(tv, a, b) {
   assert.equal(await self.getAttribute('data-x'), stopped)
   console.log('passed lobby touch controls, jump, position sync and reconnect')
 }
+async function checkSports(tv, a, b) {
+  for (const id of ['bowling', 'archery', 'slalom']) {
+    await tv.selectOption('#choice', id)
+    await a.waitForFunction((id) => document.querySelector('#choice')?.value === id, id)
+    await click(tv, 'start')
+    await tv.waitForSelector('.lane:nth-child(2) canvas')
+    await a.waitForSelector('.lane canvas')
+    const secure = await a.evaluate(() => isSecureContext && !!window.DeviceOrientationEvent)
+    if (secure) {
+      if (id === 'bowling') {
+        await a.evaluate(() => {
+          DeviceOrientationEvent.requestPermission = async () => 'granted'
+          DeviceMotionEvent.requestPermission = async () => 'granted'
+        })
+        await a.tap('#tilt')
+        await b.evaluate(() => { DeviceOrientationEvent.requestPermission = async () => 'denied' })
+        await b.tap('#tilt')
+        await b.waitForSelector('#sensor:text("Keine Freigabe")')
+      }
+      await a.evaluate(() => {
+        window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { gamma: 2, beta: 32 }))
+      })
+      await a.waitForSelector('#sensor:text("Neigung aktiv")')
+      await a.tap('#center')
+    }
+    await tv.waitForSelector('#sport-ready', { state: 'hidden', timeout: 10000 })
+    const canvas = b.locator('.lane canvas')
+    const box = await canvas.boundingBox()
+    if (id === 'bowling') {
+      if (secure) {
+        await a.evaluate(() => {
+          window.dispatchEvent(new DeviceMotionEvent('devicemotion', { rotationRate: { beta: -185 } }))
+        })
+      }
+      await b.mouse.move(box.x + box.width / 2, box.y + box.height * 0.9)
+      await b.mouse.down()
+      await b.mouse.move(box.x + box.width / 2, box.y + box.height * 0.2)
+      await b.mouse.up()
+      await tv.waitForFunction((expected) =>
+        [...document.querySelectorAll('.lane output')].filter((el) => el.value.startsWith('10/')).length === expected,
+        secure ? 2 : 1)
+      await b.reload()
+      await b.waitForSelector('output:text("10/30 Pins")')
+    } else if (id === 'archery') {
+      await canvas.tap()
+      await b.waitForSelector('output:text("Pfeil 2/5")')
+    } else {
+      await b.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.5)
+      await b.mouse.down()
+      await b.waitForTimeout(500)
+      await b.mouse.up()
+      await tv.waitForSelector('#sport-clock:text("19 s")')
+    }
+    await click(tv, 'skip')
+    await click(tv, 'finish')
+    await a.waitForSelector('.results')
+    if (id === 'bowling') assert.equal(await b.innerText('.mine em'), '+333')
+    await click(a, 'lobby')
+    await tv.waitForSelector('.lobby')
+    console.log('passed', id)
+  }
+}
 try {
   const tv = await open()
   await click(tv, 'create')
@@ -97,6 +159,7 @@ try {
   assert.equal(await tv.innerText('.score strong >> nth=0'), '500')
   await click(a, 'lobby')
   await tv.waitForSelector('.lobby')
+  if (process.argv.includes('--all') || process.argv.includes('--sports')) await checkSports(tv, a, b)
   if (process.argv.includes('--all')) {
     const c = await open('/?code=' + code, true)
     await c.fill('[name=nick]', 'Ben')

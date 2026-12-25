@@ -1,3 +1,4 @@
+import { isSport, sports, startSport } from './public/sports.js'
 import { games } from './public/games.js'
 import { prompts } from './prompts.js'
 
@@ -18,7 +19,8 @@ export function deck(id, count, size) {
 }
 export function round(id, players, bags) {
   const r = { id, seconds: 20, answers: {}, question: '' }
-  if (prompts[id]) {
+  if (isSport(id)) startSport(r, players)
+  else if (prompts[id]) {
     if (!bags[id]?.length) bags[id] = shuffle(prompts[id])
     const q = bags[id].pop()
     if (id === 'quiz' || id === 'emoji') {
@@ -71,6 +73,7 @@ export function round(id, players, bags) {
 }
 export function answer(r, p, v, elapsed) {
   const { id, answers, options } = r
+  if (isSport(id)) return
   if (Object.hasOwn(answers, p.id) && id !== 'tap') return
   if (r.entries) {
     if (!Number.isInteger(v) || !r.entries[v] || r.entries[v].author === p.id) return
@@ -128,7 +131,12 @@ export function tally(r, players) {
       const v = answers[p.id]
       let points = 0,
         detail = v ?? '–'
-      if (entries) {
+      if (isSport(id)) {
+        const { max, unit } = sports[id]
+        const { score } = r.athletes[p.avatar.slot]
+        points = Math.round(1000 * score / max)
+        detail = score + '/' + max + ' ' + unit
+      } else if (entries) {
         const i = entries.findIndex((e) => e.author === p.id)
         const n = votes(i)
         points = n * 500

@@ -19,6 +19,29 @@ npm start
 
 Ein Handy reicht zum Ausprobieren. Für Wer von uns?, Kritzelclub und Ausreden! braucht ihr mindestens zwei. Bei genau zwei Spielern entscheidet der Host über die Zeichnungen und Texte. Ab drei Spielern stimmen die Handys ab, ohne für sich selbst stimmen zu können. Alle anderen Spiele funktionieren auch allein.
 
+## Sport mit dem Handy
+
+Unter **Sport** findet ihr drei Spiele. Ihr spielt gleichzeitig und seht auf dem Fernseher alle Bahnen. Pro Spiel sind bis zu 1.000 Punkte möglich. Der Server wertet die Treffer aus.
+
+| Spiel | Mit Bewegungssensoren | Mit Touch |
+| --- | --- | --- |
+| Bowling | Zum Zielen seitlich neigen, kurz nach vorn kippen und beim Rollen nachsteuern. | Auf der Bahn nach oben wischen und seitlich nachsteuern. Drei Würfe auf je zehn Pins. |
+| Slalom | Das Handy leicht nach links und rechts neigen. | Zur Seite ziehen, zum Geradeausfahren loslassen. Fahrt durch alle zehn Tore. |
+| Bogenschießen | Durch Neigen zielen. Das Spielfeld berühren und zum Schießen loslassen. | Mit dem Finger zielen und loslassen. Die Scheibe bewegt sich auch während des Pfeilflugs. Ihr habt fünf Pfeile. |
+
+Tippe beim Countdown auf **Neigen aktivieren** und erlaube den Sensorzugriff. Halte das Handy mit dem Bildschirm leicht nach oben ruhig in beiden Händen. **Zentrieren** setzt die aktuelle Haltung als neue Mitte. Kleine Bewegungen reichen. Die Sensordaten werden auf dem Handy in Spielbefehle umgerechnet. Bei fehlender Freigabe oder fehlendem Signal bleibt Touch verfügbar.
+
+### HTTPS für die Neigungssteuerung
+
+Die normale WLAN-Adresse über HTTP unterstützt Touch. Für die [Lagesensoren](https://developer.mozilla.org/en-US/docs/Web/API/Window/deviceorientation_event) braucht der Handy-Browser eine sichere Verbindung. Nutzt entweder die HTTPS-Adresse eines bestehenden Reverse Proxys als `PUBLIC_URL` oder startet den Server direkt mit einem Zertifikat und dem passenden Schlüssel. Beispiel mit eigenen Pfaden und eigenem Hostnamen
+
+```sh
+TLS_CERT=/pfad/zur/fullchain.pem TLS_KEY=/pfad/zum/key.pem \
+  PUBLIC_URL=https://spiel.example.org:3000 npm start
+```
+
+Der Hostname muss vom Handy aus erreichbar sein und zum Zertifikat passen. Das Handy muss dem Zertifikat vertrauen. Bewahrt den Schlüssel außerhalb von `public/` auf. Öffnet die HTTPS-Adresse auch am Fernseher und scannt den neuen QR-Code. `PUBLIC_URL` allein ändert nur den Einladungslink.
+
 ## Betrieb
 
 - Express und Socket.IO laufen in einem Node-Prozess. Der Standardport ist 3000, änderbar mit `PORT`. Für viele gleichzeitige Räume oder öffentlichen Betrieb sind zusätzliche Schutzmaßnahmen wie Ratenbegrenzung und Moderation sinnvoll.
@@ -29,7 +52,7 @@ Ein Handy reicht zum Ausprobieren. Für Wer von uns?, Kritzelclub und Ausreden! 
 ## Entwicklung und Tests
 
 - `npm run dev` startet den Server mit Node-Watch.
-- `npm test` testet die Lobby-Bewegung, die Regeln und die Punktevergabe.
-- Bei laufendem Server führt `npm run smoke` einen Browsertest mit einem Host und zwei mobilen Browserkontexten aus. Er prüft auch die Touch-Steuerung und die Position nach einer Wiederverbindung. `npm run smoke -- --all` nimmt ein drittes Handy dazu und spielt alle zwölf Spiele durch. Chromium wird unter `/usr/bin/chromium` erwartet. Bei Bedarf `CHROMIUM` und `BASE_URL` setzen.
+- `npm test` prüft die Lobby-Bewegung, die Regeln, die Sportphysik und die Punktevergabe.
+- Bei laufendem Server führt `npm run smoke` einen Browsertest mit einem Host und zwei mobilen Browserkontexten aus. `npm run smoke -- --sports` ergänzt die drei Sportspiele. Über localhost simuliert der Test Sensordaten und eine verweigerte Freigabe. `npm run smoke -- --all` nimmt ein drittes Handy dazu und spielt alle 15 Spiele durch. Chromium wird unter `/usr/bin/chromium` erwartet. Bei Bedarf `CHROMIUM` und `BASE_URL` setzen.
 
 Die Spielbeschreibungen stehen in `public/games.js`, die Aufgaben in `prompts.js`, die Regeln in `engine.js` und der Raumablauf in `server.js`. Schriften werden lokal über die Fontsource-Pakete ausgeliefert.

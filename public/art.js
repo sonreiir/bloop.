@@ -16,7 +16,25 @@ const text = (x, y, t, size, c) =>
 const bolt =
   path('M99 6L34 73L78 78L60 128L147 54L100 53L131 7Z', gold, 6) +
   path('M106 14L52 65L86 67L77 61L116 14Z', paper, 0)
+const skittle = `<g>${path('M-12 0Q-25-24-9-53Q-5-62-12-73Q-18-96 0-96T12-73Q5-62 9-53Q25-24 12 0Z',paper,4)}
+  <path d="M-9-67H9M-9-57H9" stroke="#f43f2d" stroke-width="6"/></g>`
 const art = {
+  bowling: `<g transform="translate(121 111) rotate(37)">${skittle}</g>
+    <g transform="translate(98 104) rotate(7)">${skittle}</g>` +
+    circle(63, 83, 44, '#2b3052') +
+    path('M29 79Q31 61 47 54', 'none', 6).replace('<path', '<path stroke="white"') +
+    circle(64, 63, 6, paper, 0) + circle(81, 68, 6, paper, 0) + circle(65, 81, 7, paper, 0),
+  slalom: path('M22 104Q50 84 78 85L138 94Q178 102 153 112Q94 124 22 104', paper) +
+    path('M56 77Q35 58 47 21Q59 34 78 24Q109 16 127 26L145 9Q155 40 136 52L139 86Z', '#ff492c') +
+    path('M41 49Q86 26 143 37L133 71Q102 84 94 67Q71 91 47 78Z', ink) +
+    path('M52 54Q100 36 133 43L125 63Q107 72 92 59Q71 77 57 70Z', '#ffe15c', 2) +
+    path('M81 46L67 69M98 43L88 58', 'none', 6).replace('<path','<path stroke="white"') +
+    path('M68 85Q111 118 140 74Q135 117 97 118Q56 123 43 90Z', '#ff492c'),
+  archery: circle(78, 76, 57, paper) + circle(78, 76, 45, '#ec442c', 0) +
+    circle(78, 76, 33, paper, 0) + circle(78, 76, 21, '#ec442c', 0) +
+    circle(78, 76, 9, gold, 0) + path('M78 76L152 19', 'none', 7) +
+    path('M118 47L124 24 154 4 149 24 167 26 141 45Z', gold, 4) + path('M119 46L152 20','none',4),
+
   quiz:
     path(
       'M42 82C17 58 45 45 42 21Q59 26 60 43Q82 22 75 4Q109 11 114 40Q129 38 134 17Q162 67 129 97Z',
@@ -101,6 +119,6 @@ const art = {
 }
 export function picture(id) {
   return `<svg class="art" viewBox="0 0 180 140" aria-hidden="true" fill="none" stroke="${ink}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
- ${star(20, 49, 0.69) + star(157, 83, 0.55) + path('M23 95l-10 6M30 106l-5 9M150 31l9-10M156 42l13-4', 'none', 4)}
+ <path d="M21 39l-10-6m17-5-5-12m129 94 15 3m-21 7 11 9" stroke-width="4"/>
  <g transform="rotate(${id === 'draw' ? 0 : id === 'react' ? 7 : -9} 90 70)" style="filter:drop-shadow(1px 3px ${ink})">${art[id]}</g></svg>`
 }

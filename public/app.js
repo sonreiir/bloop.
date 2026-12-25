@@ -2,6 +2,7 @@ import { games } from './games.js'
 import { hero } from './hero.js'
 import { picture } from './art.js'
 import { devil, playerColor, setupPad, updateRoom, walk, jump } from './lobby.js'
+import { startView } from './sport-view.js'
 
 const $ = (sel) => document.querySelector(sel)
 const app = $('#app'),
@@ -43,34 +44,46 @@ const circle = (act, title) =>
 const find = (id) => games.find((g) => g.id === id)
 const mix = { name: 'Party-Mix', id: 'mix', info: 'Zufällige Spiele für eure Gruppengröße.', min: 1 }
 function header(room = false) {
-  return `<header><div class="brand"><img src="/pad.svg" alt="">Don't Tell Mom</div>
+  return `<header><div class="brand"><img src="/pad.svg" alt="">${room ? "Don't Tell Mom!" : "1–12 Spieler"}</div>
  <nav>${room ? circle('leave', 'Raum verlassen') : ''}
  ${button('help', icon('help') + '<span>So geht’s</span>', 'help', 'aria-label="So geht’s"')}
  ${circle('full', 'Vollbild')}</nav></header>`
 }
-const doodles = `<svg class="doodles" viewBox="0 0 1240 460" fill="none" stroke="#241934" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
- <path d="M174 75l36 21-40 29 18 10-76 48 35-48-19-9Z" fill="#ffdb3d"/>
- <path d="M43 280q52-63 81-26t-7 41q-31 0-5-40t89-17" stroke-dasharray="9 12" stroke-width="4"/>
- <path d="M185 217l29 16-28 15M1008 249q13-34 30-3t32-1 35 1 36-9" stroke-width="6"/>
- <path d="M1026 61l16 30 33 4-24 23 5 33-30-16-30 16 6-34-25-22 34-4Z" fill="#ff88ba" transform="rotate(15 1026 106)"/>
- <path d="M962 82l-15-4m23-12-11-12m104 92 13 12" />
- <path d="M168 313q5 29 25 31-22 4-25 32-4-29-24-32 21-4 24-31ZM1130 40q2 18 16 21-15 3-16 21-3-18-17-21 14-3 17-21Z" fill="#fffdf3"/>
- <path d="M1070 310q4 23 21 25-18 4-21 26-4-22-21-26 19-4 21-25Z" fill="#ffdc48"/>
- <path d="M74 60l9 23m196 101-6 14m884 174-10 15m-95-226-13 9M138 371l14 8" stroke="#7952c6" stroke-width="8"/>
-</svg>`
 function home() {
   lastKey = null
   app.innerHTML =
     header() +
     `<main class="home">
- <section class="intro">${doodles}${hero}
- <p>Ein Bildschirm. Eure Handys. Pures Chaos.</p>
- <div class="actions">${button('create', icon('tv') + 'Raum erstellen', 'yellow big')}${button('join', icon('phone') + 'Raum beitreten', 'big')}</div>
+ <section class="intro">
+   <h1 aria-label="Don't Tell Mom!"><svg viewBox="0 0 540 264" aria-hidden="true">
+     <g fill="currentColor" transform="translate(40 2) skewX(-10)">
+       <text y="97" textLength="500" lengthAdjust="spacingAndGlyphs" font-size="133">DON’T TELL</text>
+       <text y="260" textLength="500" lengthAdjust="spacingAndGlyphs" font-size="199" fill="var(--red)">MOM!</text>
+     </g></svg></h1>
+   ${hero}
+   <div class="actions">${button('create', icon('tv') + 'Raum erstellen', 'primary big')}${button('join', icon('phone') + 'Raum beitreten', 'big')}</div>
  </section>
- <section class="library"><div class="row"><h2>Minispiele <span class="badge">${games.length}</span></h2><nav>${circle('prev', 'Vorherige Spiele')}${circle('next', 'Weitere Spiele')}</nav></div>
- <div class="cards">${games.map((g) => button('info:' + g.id, `<div class="rays"></div>${picture(g.id)}<strong>${g.name}</strong>`, 'card', `style="--color:${g.color}"`)).join('')}</div>
+ <section class="library">
+   <div class="row"><nav class="tabs">${['Alle Spiele', 'Sport', 'Party'].map((tab, i) => button('tab:' + i, tab, '', 'aria-pressed="' + !i + '"')).join('')}</nav>
+   <nav class="paging">${circle('prev', 'Vorherige Spiele')}${circle('next', 'Weitere Spiele')}</nav></div>
+   <div class="cards"></div>
  </section></main>`
+  showGames(0)
 }
+function showGames(tab) {
+  const gamesInTab = games.filter((g) => !tab || (g.category === 'Sport') === (tab === 1))
+  document.querySelectorAll('.tabs button').forEach((el, i) => el.setAttribute('aria-pressed', i === tab))
+  const cards = $('.cards')
+  cards.innerHTML = gamesInTab.map((g) =>
+    button('info:' + g.id, `${picture(g.id)}<strong>${g.name}</strong>`, 'card', `style="--color:${g.color}"`),
+  ).join('')
+  cards.scrollLeft = 0
+  $('.paging').hidden = cards.scrollWidth <= cards.clientWidth
+}
+window.addEventListener('resize', () => {
+  const cards = $('.cards')
+  if (cards) $('.paging').hidden = cards.scrollWidth <= cards.clientWidth
+})
 function show(html) {
   if ($('#notice')) document.body.append($('#notice'))
   modal.innerHTML = circle('close', 'Schließen') + html
@@ -81,6 +94,7 @@ function help() {
  <li><b>Raum erstellen</b>Öffnet diese Seite am Fernseher oder Laptop und erstellt einen Raum.</li>
  <li><b>Handys verbinden</b>Scannt den QR-Code oder gebt auf dieser Seite den Raumcode ein. Spielt mit bis zu 12 Leuten im selben Raum.</li>
  <li><b>In der Lobby</b>Bewegt eure Figuren mit dem Steuerknüppel auf dem Handy oder den Pfeiltasten. Mit „Hüpfen“ könnt ihr die anderen begrüßen.</li>
+ <li><b>Sport</b>Tippt auf „Neigen aktivieren“ und haltet euer Handy leicht geneigt. „Zentrieren“ setzt die Mitte neu. Kleine Bewegungen reichen. Über HTTP oder ohne Sensorfreigabe spielt ihr per Touch.</li>
  <li><b>Loslegen</b>Wählt ein Spiel oder den Party-Mix. Der Host und das erste Handy steuern die Runden. Alle spielen auf dem Handy, der Bildschirm zeigt die Aufgaben und Punkte.</li>
  </ol>${button('close', 'Alles klar!', 'yellow wide')}`)
 }
@@ -233,13 +247,28 @@ function results() {
     .filter((p) => p.score === results[0].score && p.score)
     .map((p) => escape(p.name))
     .join(' & ')
-  return `<section class="panel results"><h2>${final ? (winners ? winners + (winners.includes(' &amp; ') ? ' gewinnen gemeinsam!' : ' gewinnt!') : 'Gleichstand!') : 'Punktestand'}</h2>
+  return `<section class="panel results"><h2>${final ? (winners ? winners + (winners.includes(' &amp; ') ? ' gewinnen gemeinsam!' : ' gewinnt!') : players.length === 1 ? 'Keine Punkte' : 'Gleichstand!') : 'Punktestand'}</h2>
  ${Array.isArray(reveal) ? keys(reveal) : reveal !== undefined ? `<h3>${game.entries ? '' : 'Auflösung · '}${escape(reveal)}</h3>` : ''}
  ${game.entries ? `<div class="gallery">${game.entries.map((e) => `<div>${entry(e)}<small>${escape(players.find((p) => p.id === e.author)?.name)}</small></div>`).join('')}</div>` : ''}
- ${results.map((p, i) => `<div class="score ${p.id === state.me ? 'mine' : ''}"><b>${results.findIndex((x) => x.score === p.score) + 1}. ${escape(p.name)}</b><span>${escape(p.detail)}</span><em>+${p.points}</em><strong>${p.score}</strong></div>`).join('')}
+ <div class="score-labels"><span>Spieler</span><span>${game.field ? 'Treffer' : 'Ergebnis'}</span><span>Runde</span><span>Gesamt</span></div>
+ ${results.map((p) => `<div class="score ${p.id === state.me ? 'mine' : ''}"><b style="--jersey:${playerColor(players.find((x) => x.id === p.id))}">${results.findIndex((x) => x.score === p.score) + 1}. ${escape(p.name)}</b><span>${escape(p.detail)}</span><em>+${p.points}</em><strong>${p.score}</strong></div>`).join('')}
  ${control() ? button(final ? 'lobby' : 'advance', (final ? 'Zur Lobby' : 'Nächste Runde') + icon('next'), 'yellow wide') : '<p>Warte auf den Host …</p>'}</section>`
 }
+function sportBoard(game) {
+  return `<section class="sport">
+    <div class="sport-title"><h1>${game.name}</h1>
+      <span>Runde ${state.index + 1}/${state.count}</span><b id="sport-clock"></b></div>
+    <div class="fields"></div>
+    <div id="sport-ready">${state.host ? game.info : 'Halte dein Handy sicher. Kleine Bewegungen reichen.'}</div>
+    ${state.host ? '' : `<p id="hint"></p><div class="sensors">
+      <button id="tilt" class="yellow">Neigen aktivieren</button>
+      <button id="center" hidden>Zentrieren</button></div>
+      <div id="sensor" role="status"></div>`}
+    ${button('skip', 'Runde beenden', 'minor', control() ? '' : 'hidden')}
+  </section>`
+}
 let removePad,
+  sportView,
   offset = 0,
   sequence = [],
   drawing = false
@@ -254,6 +283,8 @@ function render(s) {
   const changed = key !== lastKey
   if (changed) {
     cleanupPad()
+    sportView?.stop()
+    sportView = null
     modal.close()
     window.scrollTo(0, 0)
     lastKey = key
@@ -277,6 +308,7 @@ function render(s) {
    ${
      s.phase === 'results'
        ? results()
+       : s.game.field ? sportBoard(g)
        : `<section class="panel board" style="--color:${g.color}">
      <div id="clock"></div>
      <div id="ready">${picture(g.id)}<h2>${g.name}</h2><p>${g.info}</p></div>
@@ -286,6 +318,10 @@ function render(s) {
    ${button('skip', 'Runde beenden', 'minor', control() ? '' : 'hidden')}`
    }
    </main>`
+    if ($('.sport')) {
+      $('.topline').remove()
+      sportView = startView(s, g, act)
+    }
     if ($('#answer'))
       $('#answer').onsubmit = (e) => {
         e.preventDefault()
@@ -293,7 +329,7 @@ function render(s) {
         answer(el.type === 'number' ? el.valueAsNumber : el.value)
       }
     if ($('#race')) race({})
-    if ($('canvas')) setupCanvas()
+    if ($('#playing canvas')) setupCanvas()
     if ($('.buzzer')) {
       $('.buzzer').onpointerdown = (e) => {
         if (e.isPrimary && e.button === 0) answer(1)
@@ -304,6 +340,7 @@ function render(s) {
     }
     tick()
   }
+  if (sportView) sportView.update(s.game.field, s.players)
   if ($('.minor')) $('.minor').hidden = !control()
   if ($('#progress')) $('#progress').innerHTML = s.host && s.game.id !== 'tap' ? party() : ''
 }
@@ -384,11 +421,15 @@ document.addEventListener('click', (e) => {
         document.documentElement.requestFullscreen().catch(() => notice('Vollbild nicht verfügbar.'))
       else notice('Vollbild wird hier nicht unterstützt.')
       break
+    case 'tab':
+      showGames(Number(v))
+      break
     case 'prev':
     case 'next': {
       const c = $('.cards'),
         max = c.scrollWidth - c.clientWidth
       const dir = k === 'next' ? 1 : -1
+      const step = $('.card').offsetWidth + parseFloat(getComputedStyle(c).gap)
       const x =
         dir > 0 && c.scrollLeft >= max - 2
           ? 0
@@ -396,8 +437,7 @@ document.addEventListener('click', (e) => {
             ? max
             : c.scrollLeft +
               dir *
-                ($('.card').offsetWidth + 20) *
-                Math.max(1, Math.floor(c.clientWidth / ($('.card').offsetWidth + 20)))
+                step * Math.max(1, Math.round(c.clientWidth / step))
       c.scrollTo({ left: x, behavior: 'smooth' })
       break
     }
@@ -480,6 +520,7 @@ socket.on('joined', (data) => {
       .catch(() => notice('QR-Code nicht verfügbar. Bitte Raumcode nutzen.'))
 })
 socket.on('state', render)
+socket.on('field', (data) => sportView?.update(data))
 socket.on('walk', walk)
 socket.on('jump', jump)
 function race(taps) {
@@ -500,6 +541,8 @@ socket.on('taps', (n) => {
 socket.on('notice', notice)
 socket.on('closed', () => {
   cleanupPad()
+  sportView?.stop()
+  sportView = null
   modal.close()
   delete sessionStorage.dtm
   session = state = info = null

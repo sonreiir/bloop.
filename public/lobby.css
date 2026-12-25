@@ -7,6 +7,7 @@
 .lobby.tv {
   grid-template-columns: minmax(0, 1fr) 26%;
 }
+.lounge h2, .joinbox h3 { text-transform: uppercase; font-style: italic; }
 .lounge .row {
   margin-bottom: 12px;
 }
@@ -23,7 +24,7 @@
   gap: 16px;
 }
 .lounge .badge {
-  transform: rotate(-3deg);
+  background: var(--yellow);
   padding: 3px 12px;
 }
 .joinbox {
@@ -34,7 +35,8 @@
   padding: 14px;
 }
 .code {
-  font-size: min(23cqw, 9vh, 88px);
+  font-size: min(30cqw, 9vh, 88px);
+  color: var(--red);
   letter-spacing: 0.08em;
   padding-left: 0.08em;
 }
@@ -69,7 +71,6 @@
   padding: 8px 14px;
   min-height: 52px;
   font: 1.2rem Display;
-  box-shadow: 0 4px var(--ink);
 }
 .counts {
   margin-top: 6px;
@@ -98,10 +99,9 @@
   position: relative;
   aspect-ratio: 960 / 504;
   overflow: hidden;
-  border-radius: 26px;
+  border-radius: 14px;
   border: var(--line);
   background: #e59977 url(/room.svg) center / 100% 100% no-repeat;
-  box-shadow: 0 6px var(--ink);
   isolation: isolate;
 }
 .room .player {
@@ -233,8 +233,8 @@
   cursor: pointer;
 }
 .stick {
-  background: #9371db;
-  box-shadow: inset 0 6px #6747b4, 0 5px var(--ink);
+  background: #383b48;
+  box-shadow: inset 0 6px var(--ink), 0 3px var(--ink);
 }
 .stick i {
   position: absolute;
@@ -253,13 +253,15 @@
   background: var(--paper);
   border: var(--line);
   border-radius: 50%;
-  box-shadow: inset 0 -7px #d5c9e6, 0 4px var(--ink);
+  box-shadow: inset 0 -7px #d9d4c2, 0 4px var(--ink);
   z-index: 1;
 }
 .jump {
   width: clamp(94px, min(31vw, 15dvh), 138px);
-  background: #ff84ae;
-  box-shadow: inset 0 -7px #ee5494, 0 5px var(--ink);
+  background: var(--red);
+  color: white;
+  border-color: var(--ink);
+  box-shadow: inset 0 -7px #ae2c1e, 0 5px var(--ink);
   gap: 3px;
   padding: 0 0 5px;
   align-content: center;
@@ -398,7 +400,8 @@
   .remote .identity {
     display: none;
   }
-  .remote .lounge .row {
+  .remote .lounge h2, .joinbox h3 { text-transform: uppercase; font-style: italic; }
+.lounge .row {
     margin-bottom: 7px;
   }
 }

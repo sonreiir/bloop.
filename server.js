@@ -1,5 +1,7 @@
 import express from 'express'
 import { createServer } from 'node:http'
+import { createServer as createTLS } from 'node:https'
+import { readFileSync } from 'node:fs'
 import { networkInterfaces } from 'node:os'
 import { randomUUID, randomInt } from 'node:crypto'
 import { Server } from 'socket.io'
@@ -7,9 +9,13 @@ import QRCode from 'qrcode'
 import { deck, round, answer, shuffle, tally } from './engine.js'
 import { spawn, steer, step, tickMs } from './lobby.js'
 import { games } from './public/games.js'
+import { advanceSport, sportInput } from './public/sports.js'
 
 const app = express()
-const http = createServer(app)
+const { TLS_CERT, TLS_KEY } = process.env
+const http = TLS_CERT || TLS_KEY
+  ? createTLS({ cert: readFileSync(TLS_CERT), key: readFileSync(TLS_KEY) }, app)
+  : createServer(app)
 const io = new Server(http, { maxHttpBufferSize: 210000 })
 const port = Number(process.env.PORT || 3000)
 const lan = Object.values(networkInterfaces())
@@ -17,9 +23,9 @@ const lan = Object.values(networkInterfaces())
   .find((i) => !i.internal && i.family === 'IPv4')?.address
 app.use(express.static('public'))
 for (const [name, path] of Object.entries({
-  display: '@fontsource/lilita-one/files/lilita-one-latin-400',
+  display: '@fontsource/barlow-condensed/files/barlow-condensed-latin-900',
   logo: '@fontsource/dela-gothic-one/files/dela-gothic-one-latin-400',
-  body: '@fontsource-variable/nunito/files/nunito-latin-wght',
+  body: '@fontsource-variable/archivo/files/archivo-latin-wght',
 })) {
   app.get('/' + name + '.woff2', (req, res) =>
     res.sendFile('node_modules/' + path + '-normal.woff2', { root: process.cwd() }),
@@ -29,7 +35,7 @@ app.get('/join-info', async (req, res) => {
   const origin =
     process.env.PUBLIC_URL ||
     (['localhost', '127.0.0.1', '::1'].includes(req.hostname) && lan
-      ? 'http://' + lan + ':' + port
+      ? req.protocol + '://' + lan + ':' + port
       : null)
   let url
   try {
@@ -53,6 +59,14 @@ function attach(s, r, p) {
   s.data = { r, p }
   s.emit('joined', { code: r.code, token: p.token, host: r.host === p })
   sync(r)
+}
+function field(r, p) {
+  const { athletes, time, seed } = r.game
+  const slot = p.avatar?.slot
+  return {
+    version: r.version, time, seed,
+    athletes: p === r.host ? athletes : { [slot]: athletes[slot] },
+  }
 }
 function sync(r, only) {
   const g = r.game
@@ -85,6 +99,7 @@ function sync(r, only) {
       result: r.result,
       game: g && {
         id: g.id,
+        field: g.athletes && field(r, p),
         question: g.question,
         options: g.options,
         delay: g.delay,
@@ -121,17 +136,29 @@ function next(r) {
   r.version++
   r.game = round(r.order[r.index], r.players, r.bags)
   for (const p of r.players) delete p.lastTap
-  r.start = Date.now() + 4000
+  r.start = Date.now() + (r.game.athletes ? 6500 : 4000)
   r.end = r.start + r.game.seconds * 1000
   schedule(r)
 }
 function schedule(r) {
-  clearTimeout(r.timer)
+  cancelTimers(r)
   r.timer = setTimeout(() => finish(r), Math.max(0, r.end - Date.now()))
+  if (r.game.athletes) {
+    r.simulation = setInterval(() => {
+      const time = (Date.now() - r.start) / 1000
+      if (time < 0) return
+      if (advanceSport(r.game, time)) return finish(r)
+      for (const p of all(r)) p.socket?.volatile.emit('field', field(r, p))
+    }, 50)
+  }
   sync(r)
 }
-function finish(r) {
+function cancelTimers(r) {
   clearTimeout(r.timer)
+  clearInterval(r.simulation)
+}
+function finish(r) {
+  cancelTimers(r)
   r.version++
   const g = r.game
   if (r.phase === 'play' && ['draw', 'joke'].includes(g.id)) {
@@ -150,7 +177,7 @@ function finish(r) {
   sync(r)
 }
 function lobby(r) {
-  clearTimeout(r.timer)
+  cancelTimers(r)
   stopWalking(r)
   r.version++
   r.phase = 'lobby'
@@ -160,7 +187,7 @@ function lobby(r) {
   sync(r)
 }
 function close(r) {
-  clearTimeout(r.timer)
+  cancelTimers(r)
   stopWalking(r)
   rooms.delete(r.code)
   for (const p of all(r))
@@ -225,6 +252,12 @@ io.on('connection', (s) => {
     if (!r || !data || data.version !== r.version || p.socket !== s) return
     const { type, value } = data
     const host = p === r.host
+    if (type === 'sport') {
+      if (host || r.phase !== 'play' || !r.game.athletes) return
+      const now = Date.now()
+      if (now >= r.start && now < r.end) sportInput(r.game, p.avatar.slot, value)
+      return
+    }
     if (type === 'move' || type === 'jump') {
       if (host || r.phase !== 'lobby') return
       if (type === 'move') return move(r, p, value)

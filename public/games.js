@@ -1,5 +1,26 @@
 export const games = [
   [
+    'bowling',
+    'Bowling',
+    'Sport',
+    '#ffbc28',
+    'Seitlich neigen zum Zielen. Wisch nach oben oder kippe das Handy kurz nach vorn. Du kannst die Kugel noch lenken. Drei Würfe!',
+  ],
+  [
+    'slalom',
+    'Slalom',
+    'Sport',
+    '#8dd8ff',
+    'Neige das Handy wie ein Lenkrad. Fahre zwischen den Fahnen hindurch. Jedes der zehn Tore zählt.',
+  ],
+  [
+    'archery',
+    'Bogenschießen',
+    'Sport',
+    '#a5dc82',
+    'Ziele durch Neigen. Berühre das Spielfeld und lass los, um zu schießen. Fünf Pfeile, bis zu zehn Ringe pro Treffer.',
+  ],
+  [
     'quiz',
     'Hirnblitz',
     'Quiz',
