@@ -1,5 +1,5 @@
 {
-  "name": "dont-tell-mom",
+  "name": "bloop.",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -14,8 +14,6 @@
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
-    "@fontsource/barlow-condensed": "^5.3.1",
-    "@fontsource/dela-gothic-one": "^5.3.1",
     "express": "^5.3.0",
     "qrcode": "^1.5.4",
     "socket.io": "^4.8.4"

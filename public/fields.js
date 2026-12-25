@@ -53,23 +53,23 @@ function pin(c, x, y, fallen, age) {
   c.restore()
 }
 function bowling(c, a, t, color) {
-  box(c, 0, 0, 480, 360, '#242744')
+  box(c, 0, 0, 480, 360, '#291753')
   for (const dir of [-1, 1]) {
     place(c, 240, 0)
     c.scale(dir, 1)
     for (let i = 0; i < 3; i++)
-      line(c, [248, 5 + i * 18, 106, 52 + i * 10, 0, 52 + i * 10], [red, '#ff862d', lemon][i], 9)
-    path(c, [74, 106, 240, 106, 240, 330, 211, 360], '#585575')
-    path(c, [122, 106, 240, 106, 240, 280], '#de8852')
-    line(c, [110, 106, 238, 320], '#fcce8d', 8)
+      line(c, [248, 5 + i * 18, 106, 52 + i * 10, 0, 52 + i * 10], ['#fe91db', '#ab7cff', '#81e8ff'][i], 8)
+    path(c, [74, 106, 240, 106, 240, 330, 211, 360], '#8065c4')
+    path(c, [122, 106, 240, 106, 240, 280], '#422a89')
+    line(c, [110, 106, 238, 320], '#ceafff', 8)
     c.restore()
   }
   box(c, 142, 58, 196, 50, '#121528')
   line(c, [141, 104, 141, 56, 339, 56, 339, 104], snow, 4)
   c.textAlign = 'center'
-  c.fillStyle = lemon
-  c.font = 'italic 900 29px Display'
-  c.fillText('WURF ' + Math.min(a.count + 1, 3) + ' / 3', 240, 41)
+  c.fillStyle = '#d2ff69'
+  c.font = '850 25px Body'
+  c.fillText('Wurf ' + Math.min(a.count + 1, 3) + ' / 3', 240, 41)
   const edge = (n, f) => 240 + n * (76 + 134 * f)
   for (let i = -10; i < 10; i++) {
     const strip = (i, f) => edge(i / 10, f)
@@ -169,7 +169,7 @@ function slalom(c, a, t, seed, color) {
   }
   oval(c, 0, -31, 19, 20, color, ink, 3)
   oval(c, 0, -61, 26, 22, color, ink, 3)
-  path(c, [-23, -69, -25, -86, -9, -77, 9, -77, 25, -86, 23, -69], color, ink, 3)
+  line(c, [0, -79, 0, -65], snow, 5)
   line(c, [-24, -61, 24, -61], ink, 9)
   line(c, [-21, -61, 21, -61], lemon, 4)
   line(c, [-9, -31, 9, -31], snow, 4)
@@ -227,7 +227,7 @@ export function drawField(c, id, a, t, seed, color) {
   if (id === 'archery') archery(c, a, t, seed, color)
   if (a.done || t - a.hitAt < 0.74) {
     const text = a.done ? 'Fertig!' : !a.last ? 'Daneben' : id === 'bowling' && a.last === 10 ? 'Strike!' : '+' + a.last
-    c.font = '900 38px Display'
+    c.font = '850 32px Body'
     c.textAlign = 'center'
     c.lineWidth = 8
     c.strokeStyle = ink

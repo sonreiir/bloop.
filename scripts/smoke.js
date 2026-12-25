@@ -1,5 +1,6 @@
 import { chromium } from 'playwright-core'
 import { prompts } from '../prompts.js'
+import { games } from '../public/games.js'
 import assert from 'node:assert/strict'
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
@@ -20,6 +21,12 @@ async function open(path = '', mobile = false) {
   return p
 }
 const click = (p, action) => p.locator('[data-do="' + action + '"]').click()
+async function checkIcons(page, selector, count) {
+  await page.waitForFunction(([selector, count]) => {
+    const icons = document.querySelectorAll(selector)
+    return icons.length === count && [...icons].every((icon) => icon.getBBox().width > 0)
+  }, [selector, count])
+}
 async function checkLobby(tv, a, b) {
   const self = b.locator('.room .self')
   const id = '#' + (await self.getAttribute('id'))
@@ -115,6 +122,9 @@ async function checkSports(tv, a, b) {
 }
 try {
   const tv = await open()
+  assert.equal(await tv.title(), 'bloop. – Partyspiele')
+  assert.equal(await tv.innerText('.intro h1'), 'bloop.')
+  await checkIcons(tv, '.card use', games.length)
   await click(tv, 'create')
   await tv.waitForSelector('#qr img')
   const code = await tv.innerText('.code')
@@ -182,6 +192,12 @@ try {
       await a.waitForFunction((game) => document.querySelector('#choice')?.value === game, game)
       await click(tv, 'start')
       await a.waitForSelector('#playing')
+      if (game === 'emoji') {
+        const clues = await tv.locator('.clues use').evaluateAll((icons) =>
+          icons.map((icon) => icon.getAttribute('href').split('#')[1]))
+        assert.ok(prompts.emoji.some(([names]) => names.join() === clues.join()))
+        for (const p of [tv, ...phones]) await checkIcons(p, '.clues [aria-label] use', clues.length)
+      }
       for (const p of phones) {
         if (['emoji', 'who', 'bool'].includes(game)) await click(p, 'answer:1')
         if (['guess', 'word', 'joke'].includes(game)) {
@@ -201,6 +217,7 @@ try {
         }
         if (game === 'memory') {
           await p.waitForSelector('#repeat')
+          await checkIcons(p, '#repeat .option [aria-label] use', 4)
           for (let j = 0; j < 6; j++) await click(p, 'answer:0')
         }
       }
@@ -229,7 +246,7 @@ try {
     await a.waitForFunction(
       () =>
         document.querySelector('#choice')?.value === 'bool' &&
-        document.querySelector('.counts .yellow').textContent === '3',
+        document.querySelector('.counts .primary').textContent === '3',
     )
     await click(a, 'start')
     for (let round = 1; round <= 3; round++) {

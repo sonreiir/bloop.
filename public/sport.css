@@ -20,12 +20,11 @@
 }
 .sport-title h1 {
   font-size: clamp(32px, 4.4vh, 58px);
-  text-transform: uppercase;
-  font-style: italic;
 }
 #sport-clock {
   margin-left: auto;
-  font: clamp(22px, 3.5vh, 44px) Display;
+  font: 800 clamp(20px, 3.5vh, 44px) Body;
+  color: var(--accent);
   white-space: nowrap;
 }
 .fields {
@@ -40,7 +39,7 @@
 }
 .lane {
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 18px;
   border: var(--line);
   background: var(--ink);
   color: var(--paper);
@@ -73,7 +72,7 @@
 .lane output {
   white-space: nowrap;
   margin-left: auto;
-  color: var(--yellow);
+  color: var(--accent);
 }
 .lane canvas {
   width: 100%;
@@ -92,7 +91,7 @@
   line-height: 1.35;
 }
 .stage.remote:has(.sport) {
-  width: min(94%, 520px);
+  width: min(94%, clamp(400px, 100dvh - 350px, 520px));
 }
 .sensors {
   justify-content: center;
@@ -126,9 +125,10 @@
   }
   .sport-title span {
     font-size: 12px;
+    white-space: nowrap;
   }
   .sport-title h1 {
-    font-size: 26px;
+    font-size: clamp(21px, 6vw, 26px);
   }
   .tv .fields {
     grid-template-columns: 1fr 1fr;

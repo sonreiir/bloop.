@@ -140,7 +140,7 @@ export function tally(r, players) {
         const i = entries.findIndex((e) => e.author === p.id)
         const n = votes(i)
         points = n * 500
-        detail = n + ' × ♥'
+        detail = n + (n === 1 ? ' Stimme' : ' Stimmen')
       } else if (v !== undefined) {
         if (['guess', 'react', 'tap', 'time'].includes(id)) {
           const d = distance(v)

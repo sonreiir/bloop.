@@ -22,15 +22,11 @@ const lan = Object.values(networkInterfaces())
   .flat()
   .find((i) => !i.internal && i.family === 'IPv4')?.address
 app.use(express.static('public'))
-for (const [name, path] of Object.entries({
-  display: '@fontsource/barlow-condensed/files/barlow-condensed-latin-900',
-  logo: '@fontsource/dela-gothic-one/files/dela-gothic-one-latin-400',
-  body: '@fontsource-variable/archivo/files/archivo-latin-wght',
-})) {
-  app.get('/' + name + '.woff2', (req, res) =>
-    res.sendFile('node_modules/' + path + '-normal.woff2', { root: process.cwd() }),
-  )
-}
+app.get('/body.woff2', (req, res) =>
+  res.sendFile('node_modules/@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2', {
+    root: process.cwd(),
+  }),
+)
 app.get('/join-info', async (req, res) => {
   const origin =
     process.env.PUBLIC_URL ||
@@ -334,4 +330,4 @@ setInterval(() => {
   for (const r of rooms.values())
     if (!all(r).some((p) => p.socket) && Date.now() - r.lastDisconnect > 1800000) close(r)
 }, 60000).unref()
-http.listen(port, '0.0.0.0', () => console.log('Dont Tell Mom • Port ' + port + ' • LAN ' + lan))
+http.listen(port, '0.0.0.0', () => console.log('bloop. • Port ' + port + ' • LAN ' + lan))
