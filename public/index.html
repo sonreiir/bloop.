@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#c7b2ff" />
+    <title>Don't Tell Mom! – Partyspiele</title>
+    <link rel="icon" href="/pad.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="preload" href="/display.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <div id="app"></div>
+    <dialog id="dialog"></dialog>
+    <div id="notice" role="status"></div>
+    <div id="offline" hidden>Verbinde …</div>
+    <script src="/socket.io/socket.io.js"></script>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
