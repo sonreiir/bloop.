@@ -62,10 +62,14 @@ function attach(s, r, p) {
 }
 function field(r, p) {
   const { athletes, time, seed } = r.game
-  const slot = p.avatar?.slot
+  if (p === r.host) return { version: r.version, time, seed, athletes }
+  const { count, done, expired, shot, frames, aimUntil } = athletes[p.avatar.slot]
   return {
-    version: r.version, time, seed,
-    athletes: p === r.host ? athletes : { [slot]: athletes[slot] },
+    version: r.version,
+    controller: {
+      count, done, expired, aimUntil, pausedAt: shot?.start, busy: !!shot,
+      frame: frames?.length, roll: frames && frames.at(-1).length + 1,
+    },
   }
 }
 function sync(r, only) {
@@ -99,7 +103,7 @@ function sync(r, only) {
       result: r.result,
       game: g && {
         id: g.id,
-        range: g.range,
+        range: host ? g.range : undefined,
         field: g.athletes && field(r, p),
         question: g.question,
         options: g.options,
@@ -143,7 +147,6 @@ function next(r) {
 }
 function schedule(r) {
   cancelTimers(r)
-  r.timer = setTimeout(() => finish(r), Math.max(0, r.end - Date.now()))
   if (r.game.athletes) {
     r.simulation = setInterval(() => {
       const time = (Date.now() - r.start) / 1000
@@ -151,7 +154,7 @@ function schedule(r) {
       if (advanceSport(r.game, time)) return finish(r)
       for (const p of all(r)) p.socket?.volatile.emit('field', field(r, p))
     }, 50)
-  }
+  } else r.timer = setTimeout(() => finish(r), Math.max(0, r.end - Date.now()))
   sync(r)
 }
 function cancelTimers(r) {
@@ -255,8 +258,7 @@ io.on('connection', (s) => {
     const host = p === r.host
     if (type === 'sport') {
       if (host || r.phase !== 'play' || !r.game.athletes) return
-      const now = Date.now()
-      if (now >= r.start && now < r.end) sportInput(r.game, p.avatar.slot, value)
+      sportInput(r.game, p.avatar.slot, value, (Date.now() - r.start) / 1000)
       return
     }
     if (type === 'move' || type === 'jump') {

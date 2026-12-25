@@ -74,7 +74,7 @@ function help() {
  <li><b>Raum erstellen</b>Öffnet diese Seite am Fernseher oder Laptop und erstellt einen Raum.</li>
  <li><b>Handys verbinden</b>Scannt den QR-Code oder gebt auf dieser Seite den Raumcode ein. Spielt mit bis zu 12 Leuten im selben Raum.</li>
  <li><b>In der Lobby</b>Bewegt eure Figuren mit dem Steuerknüppel auf dem Handy oder den Pfeiltasten. Mit „Hüpfen“ könnt ihr die anderen begrüßen.</li>
- <li><b>Sport</b>Tippt auf „Neigen aktivieren“ und haltet euer Handy leicht geneigt. „Zentrieren“ setzt die Mitte neu. Kleine Bewegungen reichen. Über HTTP oder ohne Sensorfreigabe spielt ihr per Touch.</li>
+ <li><b>Sport</b>Schaut zum großen Bildschirm und steuert mit dem Handy. Tippt auf „Neigen aktivieren“ und haltet es ruhig. „Zentrieren“ setzt die Mitte neu. Zum Bowlen das Handy festhalten und kurz nach vorn schieben. Alternativ per Touch steuern und hochwischen.</li>
  <li><b>Loslegen</b>Wählt ein Spiel oder den Party-Mix. Der Host und das erste Handy steuern die Runden. Alle spielen auf dem Handy, der Bildschirm zeigt die Aufgaben und Punkte.</li>
  </ol>${button('close', 'Alles klar!', 'primary wide')}`)
 }
@@ -218,10 +218,10 @@ function rangeInfo(range) {
   if (!range) return ''
   const { distance, wind } = range
   const direction = wind < 0 ? 'links' : 'rechts'
+  const speed = Math.abs(wind).toLocaleString('de-DE')
   return `<div class="range-info">
-    <span>${icon('ruler-2')}Distanz <b>${distance} m</b></span>
-    <span>${icon('wind')}Wind <b>${Math.abs(wind).toFixed(1).replace('.', ',')} m/s</b>
-      ${icon(wind < 0 ? 'prev' : 'next', 'nach ' + direction)} ${direction}</span>
+    <div>${icon('ruler-2')}<span>Distanz<b>${distance} m</b></span></div>
+    <div class="wind">${icon(wind < 0 ? 'prev' : 'next')}<span>Wind nach ${direction}<b>${speed} m/s</b></span></div>
   </div>`
 }
 function results() {
@@ -241,17 +241,24 @@ function results() {
  ${rangeInfo(game.range)}
  ${Array.isArray(reveal) ? keys(reveal) : reveal !== undefined ? `<h3>${game.entries ? '' : 'Auflösung · '}${escape(reveal)}</h3>` : ''}
  ${game.entries ? `<div class="gallery">${game.entries.map((e) => `<div>${entry(e)}<small>${escape(players.find((p) => p.id === e.author)?.name)}</small></div>`).join('')}</div>` : ''}
- <div class="score-labels"><span>Spieler</span><span>${game.field ? 'Treffer' : 'Ergebnis'}</span><span>Runde</span><span>Gesamt</span></div>
+ <div class="score-labels"><span>Spieler</span><span>${game.id === 'bowling' ? 'Bowling' : game.field ? 'Treffer' : 'Ergebnis'}</span><span>Runde</span><span>Gesamt</span></div>
  ${results.map((p) => `<div class="score ${p.id === state.me ? 'mine' : ''}"><b style="--jersey:${playerColor(players.find((x) => x.id === p.id))}">${results.findIndex((x) => x.score === p.score) + 1}. ${escape(p.name)}</b><span>${escape(p.detail)}</span><em>+${p.points}</em><strong>${p.score}</strong></div>`).join('')}
  ${control() ? button(final ? 'lobby' : 'advance', (final ? 'Zur Lobby' : 'Nächste Runde') + icon('next'), 'primary wide') : '<p>Warte auf den Host …</p>'}</section>`
 }
 function sportBoard(game) {
+  const self = state.players.find((p) => p.id === state.me)
   return `<section class="sport">
     <div class="sport-title"><h1>${game.name}</h1>
-      <span>Runde ${state.index + 1}/${state.count}</span>${rangeInfo(state.game.range)}<b id="sport-clock"></b></div>
-    <div class="fields"></div>
-    <div id="sport-ready">${state.host ? game.info : 'Halte dein Handy sicher. Kleine Bewegungen reichen.'}</div>
-    ${state.host ? '' : `<p id="hint"></p><div class="sensors">
+      <span>Runde ${state.index + 1}/${state.count}</span><b id="sport-clock"></b></div>
+    ${state.host ? `${rangeInfo(state.game.range)}<div class="fields"></div><div id="sport-ready">${game.info}</div>` : `
+      <div class="pad-identity" style="--jersey:${playerColor(self)}">
+        <b>${escape(self.name)}</b><span id="turn"></span>
+      </div>
+      <div id="sport-pad" role="group" aria-describedby="hint" aria-label="Steuerfläche">
+        <span class="gesture"></span><strong></strong>
+        <span class="watch-tv">${icon('tv')} Blick zum Bildschirm</span>
+      </div>
+      <p id="hint"></p><div class="sensors">
       <button id="tilt" class="primary">Neigen aktivieren</button>
       <button id="center" hidden>Zentrieren</button></div>
       <div id="sensor" role="status"></div>`}

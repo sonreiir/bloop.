@@ -60,19 +60,30 @@ async function checkLobby(tv, a, b) {
 }
 async function checkSports(tv, a, b) {
   const webgl = await tv.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))
+  const orient = (beta) => a.evaluate((beta) => {
+    window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { gamma: 2, beta }))
+  }, beta)
+  const motion = (sample) => a.evaluate((sample) => {
+    window.dispatchEvent(new DeviceMotionEvent('devicemotion', sample))
+  }, sample)
+  async function swipe(x) {
+    const box = await b.locator('#sport-pad').boundingBox()
+    const start = box.x + (.5 + x * .5) * box.width
+    await b.mouse.move(start, box.y + box.height * .85)
+    await b.mouse.down()
+    await b.mouse.move(start, box.y + box.height * .15)
+    await b.mouse.up()
+  }
   for (const id of ['bowling', 'archery', 'slalom']) {
     await tv.selectOption('#choice', id)
     await a.waitForFunction((id) => document.querySelector('#choice')?.value === id, id)
     await click(tv, 'start')
     await tv.waitForSelector('.lane:nth-child(2) canvas')
-    await a.waitForSelector('.lane canvas')
-    if (webgl) await tv.waitForSelector('.fields[data-renderer="webgl"]')
-    let conditions
-    if (id === 'archery') {
-      conditions = await tv.innerText('.range-info')
-      assert.equal(await a.innerText('.range-info'), conditions)
-      assert.equal(await b.innerText('.range-info'), conditions)
+    for (const phone of [a, b]) {
+      await phone.waitForSelector('#sport-pad')
+      assert.equal(await phone.locator('.fields, canvas, .range-info').count(), 0)
     }
+    if (webgl) await tv.waitForSelector('.fields[data-renderer="webgl"]')
     const secure = await a.evaluate(() => isSecureContext && !!window.DeviceOrientationEvent)
     if (secure) {
       if (id === 'bowling') {
@@ -85,41 +96,50 @@ async function checkSports(tv, a, b) {
         await b.tap('#tilt')
         await b.waitForSelector('#sensor:text("Keine Freigabe")')
       }
-      await a.evaluate(() => {
-        window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { gamma: 2, beta: 32 }))
-      })
+      await orient(30)
       await a.waitForSelector('#sensor:text("Neigung aktiv")')
       await a.tap('#center')
+      await orient(30)
     }
     await tv.waitForSelector('#sport-ready', { state: 'hidden', timeout: 10000 })
-    const canvas = b.locator('.lane canvas')
-    const box = await canvas.boundingBox()
+    const box = await b.locator('#sport-pad').boundingBox()
     if (id === 'bowling') {
       if (secure) {
-        await a.evaluate(() => {
-          window.dispatchEvent(new DeviceMotionEvent('devicemotion', { rotationRate: { beta: -185 } }))
-        })
+        await motion({ accelerationIncludingGravity: { x: 0, y: 4.9, z: 8.5 } })
+        assert.equal(await a.innerText('#sport-pad strong'), 'Hochwischen')
+        await orient(-10)
+        await motion({ rotationRate: { beta: -185 }, acceleration: { x: 0, y: 8, z: 0 } })
+        assert.equal(await a.innerText('#sport-pad strong'), 'Nach vorn schieben')
+        await a.waitForTimeout(250)
+        assert.equal(await a.innerText('#turn'), 'Frame 1/3 · Wurf 1')
+        await orient(30)
+        await motion({ acceleration: { x: 0, y: 9, z: -5 } })
+        await a.waitForSelector('#turn:text("Kugel rollt")')
       }
-      await b.mouse.move(box.x + box.width / 2, box.y + box.height * 0.9)
-      await b.mouse.down()
-      await b.mouse.move(box.x + box.width / 2, box.y + box.height * 0.2)
-      await b.mouse.up()
+      await swipe(0)
       await tv.waitForFunction((expected) =>
-        [...document.querySelectorAll('.lane output')].filter((el) => el.value.startsWith('10/')).length === expected,
+        [...document.querySelectorAll('.lane output')].filter((el) => el.value === '10/90 Punkte').length === expected,
         secure ? 2 : 1)
       await b.reload()
-      await b.waitForSelector('output:text("10/30 Pins")')
+      await b.waitForSelector('#turn:text("Frame 2")')
+      await swipe(.25)
+      await b.waitForSelector('#turn:text("Wurf 2")')
+      await swipe(-.55)
+      await tv.waitForSelector('.lane:nth-child(2) .frames[aria-label="Spare"] strong:text("8 /")')
+      await tv.waitForSelector('.lane:nth-child(2) output:text("30/90 Punkte")')
     } else if (id === 'archery') {
       // Use only the visible measurements to compensate for the crosswind.
-      const [distance, wind] = await b.locator('.range-info b').allTextContents()
+      const conditions = await tv.innerText('.range-info')
+      const [distance, wind] = await tv.locator('.range-info b').allTextContents()
       const metres = parseFloat(distance)
       const speed = parseFloat(wind.replace(',', '.')) * (conditions.includes('links') ? -1 : 1)
       const correction = -0.3 * speed * (metres / 50) ** 2 * 2160 / metres
-      await b.mouse.click(box.x + (240 + correction) / 480 * box.width, box.y + 168 / 360 * box.height)
-      await b.waitForSelector('output:text("Pfeil 2/5 · 10/50 Ringe")')
+      await b.mouse.click(box.x + (.5 + correction / 320) * box.width, box.y + .5 * box.height)
+      await b.waitForSelector('#turn:text("Pfeil 2/5")')
+      await tv.waitForSelector('.lane:nth-child(2) output:text("10/50 Ringe")')
       await b.reload()
-      await b.waitForSelector('output:text("Pfeil 2/5 · 10/50 Ringe")')
-      assert.equal(await b.innerText('.range-info'), conditions)
+      await b.waitForSelector('#turn:text("Pfeil 2/5")')
+      assert.equal(await tv.innerText('.range-info'), conditions)
     } else {
       await b.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.5)
       await b.mouse.down()

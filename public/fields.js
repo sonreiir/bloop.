@@ -1,4 +1,5 @@
-import { pins, gateAt, gateRadius, sight, arrowAt } from './sports.js'
+import { pins, bowlingPose, pinPose, ease, resetTime } from './bowling.js'
+import { gateAt, gateRadius, sight, arrowAt } from './sports.js'
 
 const ink = '#182033', snow = '#fffdf5', red = '#ff482e', lemon = '#ffdc54'
 const tau = Math.PI * 2
@@ -38,10 +39,12 @@ function place(c, x, y, scale = 1, angle = 0) {
   c.scale(scale, scale)
   c.rotate(angle)
 }
-function pin(c, x, y, fallen, age) {
-  const turn = fallen ? Math.min(1, age * 4) * Math.sign(x - 239) : 0
+function pin(c, x, y, motion) {
+  const turn = motion.fall * Math.sign(motion.side)
+  x += motion.slide * motion.side * 34
+  y -= motion.slide * 7
   oval(c, x, y, 13, 3, '#833b2744')
-  place(c, x + turn * 11, y - 11 * Math.abs(turn), 1, turn * 1.55)
+  place(c, x + turn * 11, y - 32 * motion.height, 1, turn * 1.55)
   c.beginPath()
   c.moveTo(-6, 0)
   c.bezierCurveTo(-15, -16, -2, -19, -6, -31)
@@ -70,7 +73,7 @@ function bowling(c, a, t, color) {
   c.textAlign = 'center'
   c.fillStyle = '#d2ff69'
   c.font = '850 25px Body'
-  c.fillText('Wurf ' + Math.min(a.count + 1, 3) + ' / 3', 240, 41)
+  if (!a.shot) c.fillText('Frame ' + a.frames.length + ' · Wurf ' + (a.frames.at(-1).length + 1), 240, 41)
   const edge = (n, f) => 240 + n * (76 + 134 * f)
   for (let i = -10; i < 10; i++) {
     const strip = (i, f) => edge(i / 10, f)
@@ -82,18 +85,20 @@ function bowling(c, a, t, color) {
     path(c, [x, y, x - 5, y + 10, x + 5, y + 10], '#94483c')
   }
   const b = a.shot
+  const pose = bowlingPose(a, t)
   for (let i = pins.length - 1; i >= 0; i--) {
     const p = pins[i]
-    pin(c, 240 + p.x * 79, 132 - p.row * 8, b?.down?.[i], t - a.hitAt)
+    const motion = pinPose(a, i, pose)
+    if (motion) pin(c, 240 + p.x * 79, 132 - p.row * 8, motion)
   }
-  if (b?.down || a.done) return
-  const f = b ? Math.min(1, (t - b.start) / b.duration) : 0
+  if (pose.age > .28) return
+  const f = pose.progress + pose.age
   const near = (1 - f) / (1 + f * 1.42)
-  const x = 240 + (b?.x ?? a.x) * (80 + near * 84)
+  const x = 240 + pose.x * (80 + near * 84)
   const y = 131 + near * 197
   if (!b) {
     c.setLineDash([6, 9])
-    line(c, [x, y, 240 + a.x * 120, 139], snow, 4)
+    line(c, [x, y, 240 + a.x * 80, 139], snow, 4)
     c.setLineDash([])
   }
   const r = 13 + 19 * near
@@ -193,12 +198,13 @@ function archery(c, a, t, range, color) {
   const rings = [snow, ink, '#55b6fd', red, lemon]
   for (let i = 10; i > 0; i--)
     oval(c, x, y, r * i / 10, r * i / 10, rings[Math.floor((i - 1) / 2)], '#11182780', 1)
-  for (const point of a.impacts) {
+  const arrow = a.shot
+  if (arrow?.impact && a.score > 0) {
+    const point = arrow.impact
     const ax = x + point.x * pixels, ay = y + point.y * pixels
     line(c, [ax, ay, ax + 8, ay - 15], ink, 3)
     oval(c, ax + 8, ay - 15, 3, 3, color, ink, 1)
   }
-  const arrow = a.shot
   if (arrow && !arrow.impact) {
     const f = Math.min(1, (t - arrow.start) / arrow.duration)
     const point = arrowAt(arrow, range, f)
@@ -229,6 +235,35 @@ function crosshair(c, a) {
   oval(c, x, y, 2, 2, snow, ink, 1.3)
 }
 
+function bowlingFeedback(c, a, age) {
+  if (age < .15 || age >= resetTime && !a.done) return
+  const celebration = a.streak || a.call === 'Spare'
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const scale = reduced ? 1 : .72 + .28 * ease((age - .15) / .16) + .1 * Math.sin(ease((age - .15) / .38) * Math.PI)
+  c.save()
+  if (!reduced && celebration && age < 1.44) {
+    for (let i = 0; i < 32; i++) {
+      const t = age - .15
+      const d = i % 2 ? 1 : -1
+      place(c, 240 + d * (88 + t * (70 + i * 6)), 277 - (165 + (i % 7) * 54) * t + 395 * t * t, 1, i + t * d * 6)
+      box(c, -3, -6, 6, 12, ['#ffe293', '#c4ff64', '#b490ff', '#ff73c0'][i % 4])
+      c.restore()
+    }
+  }
+  c.translate(240, 288)
+  if (!a.done) c.globalAlpha = 1 - ease((age - resetTime + .45) / .32)
+  c.scale(scale, scale)
+  c.font = '900 ' + (celebration ? 42 : 30) + 'px Body'
+  c.textAlign = 'center'
+  c.lineWidth = 10
+  c.strokeStyle = '#211039'
+  c.fillStyle = celebration ? '#d2ff69' : snow
+  const title = a.call + (celebration ? '!' : '')
+  c.strokeText(title, 0, 0)
+  c.fillText(title, 0, 0)
+  c.restore()
+}
+
 export function drawField(c, id, a, t, seed, color, range, scene, index) {
   c.setTransform(c.canvas.width / 480, 0, 0, c.canvas.height / 360, 0, 0)
   c.lineCap = c.lineJoin = 'round'
@@ -240,8 +275,10 @@ export function drawField(c, id, a, t, seed, color, range, scene, index) {
     if (id === 'archery') archery(c, a, t, range, color)
   }
   if (id === 'archery' && !a.shot && !a.done) crosshair(c, a)
+  if (id === 'bowling' && !a.expired) return bowlingFeedback(c, a, t - a.hitAt)
   if (a.done || t - a.hitAt < 0.74) {
-    const text = a.done ? 'Fertig!' : !a.last ? 'Daneben' : id === 'bowling' && a.last === 10 ? 'Strike!' : '+' + a.last
+    const text = a.expired ? 'Zeit abgelaufen' : id === 'slalom' && a.done ? 'Fertig!'
+      : !a.last ? 'Daneben' : id === 'archery' ? (a.last === 1 ? '1 Ring' : a.last + ' Ringe') : '+' + a.last
     c.font = '850 25px Body'
     c.textAlign = 'center'
     c.lineWidth = 8

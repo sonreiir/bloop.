@@ -21,19 +21,25 @@ Ein Handy reicht zum Ausprobieren. Für Wer von uns?, Kritzelclub und Ausreden! 
 
 ## Sport mit dem Handy
 
-Unter **Sport** findet ihr drei Spiele. Ihr spielt gleichzeitig und seht auf dem Fernseher alle Bahnen. Pro Spiel sind bis zu 1.000 Punkte möglich. Der Server wertet die Treffer aus.
+Bei allen drei Sportspielen schaut ihr zum gemeinsamen Bildschirm. Dort seht ihr die Bahnen, eure Ziele und die Treffer. Auf jedem Handy gibt es eine Steuerfläche mit eurem Namen, der verbleibenden Zeit und dem aktuellen Versuch. Alle spielen gleichzeitig. Pro Spiel sind bis zu 1.000 Partypunkte möglich.
 
 | Spiel | Mit Bewegungssensoren | Mit Touch |
 | --- | --- | --- |
-| Bowling | Zum Zielen seitlich neigen, kurz nach vorn kippen und beim Rollen nachsteuern. | Auf der Bahn nach oben wischen und seitlich nachsteuern. Drei Würfe auf je zehn Pins. |
-| Slalom | Das Handy leicht nach links und rechts neigen. | Zur Seite ziehen, zum Geradeausfahren loslassen. Fahrt durch alle zehn Tore. |
-| Bogenschießen | Durch Neigen zielen. Das Spielfeld berühren und zum Schießen loslassen. | Mit dem Finger zielen und loslassen. Ihr habt fünf Pfeile auf die feste Scheibe. |
+| Bowling | Seitlich neigen zum Zielen. Handy festhalten und kurz gerade nach vorn schieben. Die Stärke des Schubs bestimmt das Tempo. | Seitlich ziehen und zum Werfen nach oben wischen. |
+| Slalom | Zum Lenken seitlich neigen, zum Geradeausfahren zurück zur Mitte. | Links oder rechts halten, zum Geradeausfahren loslassen. |
+| Bogenschießen | Durch Neigen zielen. Steuerfläche berühren und zum Schießen loslassen. | Mit dem Finger über die Steuerfläche ziehen und loslassen. |
 
-Beim **Bogenschießen** gelten für alle in einer Runde dieselbe Distanz (15, 20, 25 oder 30 m) und ein konstanter Seitenwind (2,5 bis 6 m/s). Beide Werte stehen auf dem Fernseher und auf jedem Handy. Der Pfeil neben der Windstärke zeigt die Richtung, in die der Wind den Schuss ablenkt. Weht er nach rechts, zielt etwas weiter links. Je länger der Flug, desto stärker die Abweichung. Das Visier gleicht den Höhenunterschied automatisch aus. Die Mitte zählt zehn Ringe, der äußerste Ring einen.
+Tippt beim Countdown auf **Neigen aktivieren** und erlaubt den Sensorzugriff. Haltet das Handy ruhig mit dem Bildschirm leicht nach oben. **Zentrieren** setzt die aktuelle Haltung als neue Mitte. Ein kleiner Bereich um die Mitte fängt Zittern ab. Je weiter ihr neigt, desto stärker reagiert die Steuerung. Die Sensordaten werden direkt auf eurem Handy in Spielbefehle umgerechnet. Bei fehlender Freigabe oder fehlendem Signal könnt ihr per Touch spielen.
 
-Die drei Sportspiele laden Three.js vom Spielserver. Browser mit WebGL 2 zeigen die 3D-Spielfelder. Ohne WebGL bleibt die 2D-Ansicht mit denselben Regeln und derselben Steuerung spielbar.
+Beim **Bowling** habt ihr 55 Sekunden für drei Frames. Ihr könnt die rollende Kugel durch seitliches Neigen oder Ziehen noch in eine Kurve lenken. Kippen allein löst keinen Wurf aus. Wenn euer Handy keine Beschleunigungsdaten liefert, könnt ihr auch bei aktiver Neigung zum Werfen hochwischen.
 
-Tippe beim Countdown auf **Neigen aktivieren** und erlaube den Sensorzugriff. Halte das Handy mit dem Bildschirm leicht nach oben ruhig in beiden Händen. **Zentrieren** setzt die aktuelle Haltung als neue Mitte. Kleine Bewegungen reichen. Die Sensordaten werden auf dem Handy in Spielbefehle umgerechnet. Bei fehlender Freigabe oder fehlendem Signal bleibt Touch verfügbar.
+- Ein **Strike (X)** räumt alle zehn Pins im ersten Wurf ab. Die nächsten zwei Würfe zählen als Bonus.
+- Für einen **Spare (/)** räumt ihr im zweiten Wurf die übrigen Pins ab. Der nächste Wurf zählt als Bonus.
+- Im letzten Frame gibt es nach einem Strike zwei Zusatzwürfe, nach einem Spare einen. Fünf Strikes in Folge ergeben die Höchstwertung von 90 Bowlingpunkten.
+
+Beim **Bogenschießen** habt ihr fünf Pfeile. Für alle gelten in einer Runde dieselbe Distanz (15, 20, 25 oder 30 m) und ein konstanter Seitenwind (2,5 bis 6 m/s). Beide Werte stehen auf dem gemeinsamen Bildschirm. Der Pfeil neben der Windstärke zeigt die Richtung, in die der Wind den Schuss ablenkt. Weht er nach rechts, zielt etwas weiter links. Je länger der Flug, desto stärker die Abweichung. Das Visier gleicht den Höhenunterschied automatisch aus. Die Mitte zählt zehn Ringe, der äußerste Ring einen.
+
+Nur der Host lädt Three.js vom Spielserver. Browser mit WebGL 2 zeigen die 3D-Spielfelder. Ohne WebGL bleibt die 2D-Ansicht mit denselben Regeln und derselben Steuerung spielbar.
 
 ### HTTPS für die Neigungssteuerung
 

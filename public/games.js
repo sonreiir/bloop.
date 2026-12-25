@@ -4,7 +4,7 @@ export const games = [
     'Bowling',
     'Sport',
     '#9156ff',
-    'Seitlich neigen zum Zielen. Wisch nach oben oder kippe das Handy kurz nach vorn. Du kannst die Kugel noch lenken. Drei Würfe!',
+    'Drei Frames, insgesamt 30 Sekunden zum Zielen. Handy festhalten und nach vorn schieben oder hochwischen. Die Uhr pausiert bis zum nächsten Wurf.',
   ],
   [
     'slalom',
@@ -18,7 +18,7 @@ export const games = [
     'Bogenschießen',
     'Sport',
     '#f1498a',
-    'Fünf Pfeile auf die feste Scheibe. Ziele gegen den Wind. Je weiter die Scheibe entfernt ist, desto stärker wird der Pfeil abgelenkt.',
+    'Ein Pfeil, 30 Sekunden zum Zielen. Halte gegen den Wind. Je weiter die Scheibe entfernt ist, desto stärker wird der Pfeil abgelenkt.',
   ],
   [
     'quiz',

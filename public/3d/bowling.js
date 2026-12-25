@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { pins } from '../sports.js'
+import { pins, resetTime, bowlingPose, pinPose, ease } from '../bowling.js'
 import { box, group, mesh, oval, plane, randomSequence, shadows, texture, unlit } from './kit.js'
 
 const foul = 1.65, deck = -9.5, lane = 1.8
@@ -59,6 +59,25 @@ function pinModel() {
     c.fillRect(0, 109, w, 10)
   })
   return new T.Mesh(geometry, new T.MeshPhongMaterial({ map, shininess: 36, specular: 0xaaaaaa }))
+}
+
+// A continuous pearlescent grain makes the spin visible from any camera angle.
+function enamelMap() {
+  return texture(512, 256, (c, w, h) => {
+    const data = c.createImageData(w, h)
+    for (let y = 0; y < h; y++) {
+      const v = Math.PI * y / h
+      for (let x = 0; x < w; x++) {
+        const u = 2 * Math.PI * x / w
+        const wave = v * 13 + Math.sin(v) * (3 * Math.sin(u * 2 + v * 4) + 1.4 * Math.cos(u * 3 - v * 2))
+        const k = 4 * (y * w + x)
+        const intensity = 209 + 34 * Math.sin(wave) + 11 * Math.sin(wave * 3.2)
+        data.data[k] = data.data[k + 1] = data.data[k + 2] = intensity
+        data.data[k + 3] = 255
+      }
+    }
+    c.putImageData(data, 0, 0)
+  })
 }
 
 function backboard() {
@@ -144,7 +163,7 @@ export function bowling(scene, camera) {
   rim.position.set(1, 2, -4)
   scene.add(rim)
   const ball = group(scene)
-  const enamel = new T.MeshPhongMaterial({ color: 'white', specular: 0x9292ab, shininess: 65 })
+  const enamel = new T.MeshPhongMaterial({ map: enamelMap(), specular: 0xbbbbcf, shininess: 54 })
   mesh(ball, new T.SphereGeometry(.38, 48, 32), enamel)
   for (const [x, y] of [[-.086, .22], [.064, .24], [.02, .10]]) {
     const hole = oval(ball, '#19112b', x, y, Math.sqrt(.38 ** 2 - x ** 2 - y ** 2), .045, .045, .009)
@@ -156,31 +175,48 @@ export function bowling(scene, camera) {
   for (let i = 0; i < 14; i++)
     plane(guide, unlit('#ffffff'), 0, .009, .65 - i * .58, .048, .32)
 
+  const sweep = group(scene)
+  box(sweep, '#191331', 0, 0, 0, 4.35, .29, .11)
+  box(sweep, unlit('#c29bff'), 0, .03, .065, 4.3, .04, .02)
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
   return (a, t, color) => {
     const shot = a.shot
-    const f = shot ? Math.min(1, Math.max(0, (t - shot.start) / shot.duration)) : 0
-    const age = shot?.down ? Math.max(0, t - a.hitAt) : 0
-    const x = shot?.gutter ? Math.sign(shot.x) * 2.35 : (shot?.x ?? a.x) * lane
-    const z = foul + (deck - foul) * f - 9 * age
-    guide.visible = !shot
+    const pose = bowlingPose(a, t)
+    const { age, progress, gutter } = pose
+    const x = pose.x * lane
+    const z = foul + (deck - foul) * progress - age * (5.75 + 1.25 * (shot?.power ?? 0))
+    guide.visible = !shot && !a.done
     guide.position.x = x
-    ball.visible = shade.visible = contact.visible = z > -12.75
-    ball.position.set(x, shot?.gutter ? .27 : .38, z)
-    ball.rotation.x = (z - foul) / .38
+    ball.visible = shade.visible = contact.visible = z > -12.86 && !a.expired
+    const hop = progress < .14 ? Math.sin(progress / .14 * Math.PI) * .09 : 0
+    ball.position.set(x, .38 + hop - gutter * .14, z)
+    ball.rotation.set((z - foul) / .38, (shot?.spin ?? 0) * .4, ((shot?.startX ?? a.x) * lane - x) / .38)
     enamel.color.set(color)
     shade.position.set(x + .04, .006, z)
     contact.position.set(x, .007, z)
     for (let i = 0; i < rack.length; i++) {
       const { body, p, shade } = rack[i]
-      const dt = shot?.down?.[i] ? Math.max(0, age - .068 * p.row - .045 * Math.abs(pinX(p) - x)) : 0
-      const dir = pinX(p) < x ? -1 : 1
-      const fall = Math.min(1, dt * 4.7)
-      const dx = dir * (0.32 + (i % 3) * .22) * fall
-      body.position.set(pinX(p) + dx, .19 * fall + .21 * Math.sin(Math.PI * fall), pinZ(p) - dt * (1.3 + i % 4 * .42))
-      body.rotation.set(-1.55 * fall, -dir * fall * (1 + i * .46), .24 * dir * fall)
-      shade.position.set(body.position.x, .006, body.position.z)
+      const motion = pinPose(a, i, pose)
+      body.visible = shade.visible = !!motion
+      if (!motion) continue
+      const { slide, side, height, fall, yaw } = motion
+      const px = T.MathUtils.clamp(pinX(p) + slide * side, -2.13, 2.13)
+      const pz = Math.max(-12.15, pinZ(p) - slide)
+      body.position.set(px, height, pz)
+      body.rotation.set(-1.57 * fall, yaw, 0, 'YXZ')
+      shade.position.set(px - .32 * fall * Math.sin(yaw), .006, pz - .32 * fall * Math.cos(yaw))
+      shade.scale.set(1 + fall * .38, 1 + fall, 1)
     }
-    camera.position.set(x * f * .43, 2.35 + f * .28, 6.2 - 9.65 * f)
-    camera.lookAt(0, .8 - .65 * f, -3.55 - 6.9 * f)
+    sweep.visible = !a.done && age > 1.19 && age < resetTime - .5 && a.standing.every(Boolean)
+    sweep.position.set(0, 1.87 - 1.67 * ease((age - 1.19) / .26), -8.7 - 4.2 * ease((age - 1.45) / .34))
+
+    const follow = reduced ? 0 : pose.follow
+    const chase = reduced ? 0 : Math.sin(progress * Math.PI)
+    const side = shot?.startX < 0 ? 1 : -1
+    const arc = side * (.72 * chase + .84 * follow * ease(age / 1.35))
+    const impact = a.last && !reduced ? Math.sin(age * 36) * Math.exp(-9 * age) * .09 : 0
+    camera.position.set(x * follow * .48 + arc, 2.35 - .57 * chase + follow * .36 + impact, 6.2 - 10.36 * follow)
+    camera.lookAt(x * follow * .13, .8 + .27 * follow - .35 * chase, -3.55 - 6.9 * follow)
   }
 }

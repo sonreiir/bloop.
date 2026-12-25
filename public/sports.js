@@ -1,8 +1,10 @@
+import { frameCount, newRack, resetTime, roll } from './bowling.js'
+
 // The server owns every ball, arrow and skier. The renderer uses the same course geometry.
 export const sports = {
-  bowling: { seconds: 32, max: 30, unit: 'Pins' },
+  bowling: { seconds: 30, max: frameCount * 30, unit: 'Punkte' },
   slalom: { seconds: 23, max: 10, unit: 'Tore' },
-  archery: { seconds: 32, max: 50, unit: 'Ringe' },
+  archery: { seconds: 30, max: 10, unit: 'Ringe' },
 }
 export const isSport = (id) => Object.hasOwn(sports, id)
 export const clamp = (n, limit = 1) => Math.max(-limit, Math.min(n, limit))
@@ -17,7 +19,8 @@ export function startSport(game, players) {
     game.athletes[p.avatar.slot] = {
       x: 0, y: 0, score: 0, count: 0, last: 0, hitAt: -10, done: false,
       lane: 0, speed: 0, shot: null,
-      ...(game.range && { impacts: [] }),
+      ...(game.id !== 'slalom' && { aimUntil: game.seconds }),
+      ...(game.id === 'bowling' && { frames: [[]], standing: newRack(), streak: 0 }),
     }
   }
 }
@@ -53,23 +56,23 @@ export function gateAt(seed, i) {
 }
 
 export const gateRadius = 0.29
-export const pins = Array.from({ length: 10 }, (_, i) => {
-  const row = Math.floor((Math.sqrt(8 * i + 1) - 1) / 2)
-  return { x: (i - row * (row + 1) / 2 - row / 2) * 0.43, row }
-})
-
-export function sportInput(game, slot, input) {
+export function sportInput(game, slot, input, time = game.time) {
   const a = game.athletes[slot]
-  if (!a || a.done || !Number.isFinite(input?.x) || !Number.isFinite(input?.y)) return
+  if (!a || a.done || time < 0 || !Number.isFinite(input?.x) || !Number.isFinite(input?.y)) return
+  if (!a.shot && time >= (a.aimUntil ?? game.seconds)) return
+  if (a.shot && (game.id !== 'bowling' || input.fire)) return
   a.x = clamp(input.x)
   a.y = clamp(input.y)
-  a.inputAt = game.time
+  a.inputAt = time
   if (game.id === 'slalom' || a.shot || input.fire !== true) return
   if (game.id === 'bowling') {
     const power = Number.isFinite(input.power) ? Math.max(0.35, clamp(input.power)) : 0.65
-    a.shot = { start: game.time, duration: 2.1 - power * 0.85, x: a.x, spin: 0, power }
+    a.shot = {
+      start: time, duration: 1.48 - power * .6, startX: a.x,
+      x: a.x, spin: 0, power, before: a.standing,
+    }
   } else {
-    a.shot = { start: game.time, duration: game.range.distance / arrowSpeed, x: a.x, y: a.y }
+    a.shot = { start: time, duration: game.range.distance / arrowSpeed, x: a.x, y: a.y }
   }
 }
 
@@ -81,38 +84,13 @@ function hit(a, value, t, limit) {
   a.done = a.count === limit
 }
 
-function roll(a, t, dt) {
-  const ball = a.shot
-  if (!ball) return
-  if (ball.down) {
-    if (t - a.hitAt > 1) a.shot = null
-    return
-  }
-  // Bank the ball during its run. A gutter ball can't re-enter the lane.
-  ball.spin += (a.x - ball.spin) * Math.min(1, dt * 4)
-  ball.x = clamp(ball.x + ball.spin * dt * 0.63, 1.12)
-  if (Math.abs(ball.x) > 1) ball.gutter = true
-  if (t < ball.start + ball.duration) return
-  ball.down = pins.map(({ x, row }) =>
-    !ball.gutter && Math.abs(x - ball.x) < 0.24 + row * (0.12 + ball.power * 0.08),
-  )
-  hit(a, ball.down.filter(Boolean).length, t, 3)
-}
-
 function shoot(a, range, t) {
   const arrow = a.shot
-  if (!arrow) return
-  if (arrow.impact) {
-    if (t - a.hitAt > 0.65) a.shot = null
-    return
-  }
-  const impactTime = arrow.start + arrow.duration
-  if (t < impactTime) return
+  if (!arrow || t < arrow.start + arrow.duration) return
   arrow.impact = arrowAt(arrow, range, 1)
   const distance = Math.hypot(arrow.impact.x, arrow.impact.y)
   const points = Math.max(0, 11 - Math.max(1, Math.ceil(distance / sight.radius * 10)))
-  if (points) a.impacts.push(arrow.impact)
-  hit(a, points, t, 5)
+  hit(a, points, t, 1)
 }
 
 function ski(a, seed, t, dt) {
@@ -129,9 +107,16 @@ export function advanceSport(game, time) {
   const athletes = Object.values(game.athletes)
   for (const a of athletes) {
     if (a.done) continue
+    // A shot released in time always gets to land, even after the clock runs out.
+    if (!a.shot && a.aimUntil != null && time >= a.aimUntil) {
+      a.done = a.expired = true
+      continue
+    }
     if (game.id === 'bowling') roll(a, time, dt)
     if (game.id === 'archery') shoot(a, game.range, time)
     if (game.id === 'slalom') ski(a, game.seed, time, dt)
   }
-  return athletes.every((a) => a.done && time - a.hitAt >= 0.95)
+  if (game.id === 'slalom' && time >= game.seconds) return true
+  const pause = game.id === 'bowling' ? resetTime : .95
+  return athletes.every((a) => a.done && time - a.hitAt >= pause)
 }

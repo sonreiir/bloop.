@@ -125,21 +125,17 @@ export function archery(scene, camera, range) {
   rangeScenery(scene, range)
   const paint = new T.MeshPhongMaterial({ color: '#ffffff', shininess: 60 })
   const bow = recurve(scene, paint)
-  const arrows = Array.from({ length: 5 }, () => arrow(scene, paint))
+  const dart = arrow(scene, paint)
   return (a, t, color) => {
     paint.color.set(color)
     bow.visible = !a.done && !a.shot
     bow.position.set(.022 * a.x, center - .022 * a.y, distance - .78)
     const shot = a.shot
-    for (let i = 0; i < arrows.length; i++) {
-      const dart = arrows[i], hit = a.impacts[i]
-      const flying = i === a.impacts.length && shot && !shot.impact
-      dart.visible = !!(hit || flying)
-      if (!dart.visible) continue
-      const f = flying ? T.MathUtils.clamp((t - shot.start) / shot.duration, 0, 1) : 1
-      const point = hit || arrowAt(shot, range, f)
-      dart.position.set(point.x + .05 * (1 - f), center - point.y - .17 * (1 - f), distance * (1 - f))
-      dart.rotation.set(-.082, -.019 * range.wind, 0)
-    }
+    dart.visible = !!shot && (!shot.impact || a.score > 0)
+    if (!dart.visible) return
+    const f = T.MathUtils.clamp((t - shot.start) / shot.duration, 0, 1)
+    const point = shot.impact || arrowAt(shot, range, f)
+    dart.position.set(point.x + .05 * (1 - f), center - point.y - .17 * (1 - f), distance * (1 - f))
+    dart.rotation.set(-.082, -.019 * range.wind, 0)
   }
 }

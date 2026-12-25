@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { answer, round, tally } from './engine.js'
 import { advanceSport, arrowAt, arrowSpeed, gateAt, rangeFor, sight, sportInput } from './public/sports.js'
-import { axes } from './public/sport-view.js'
+import { axes, forwardPush, tiltAxis } from './public/sport-controls.js'
+import { bowlingScore, marks } from './public/bowling.js'
 
 function setUp(id) {
   const players = [0, 3].map((slot) => ({ id: 'player' + slot, avatar: { slot }, score: 0 }))
@@ -33,28 +34,100 @@ test('sports ignore conventional answers and only accept finite controls for a p
   }
 })
 
-test('bowling can strike, curve into the gutter and only allows three rolls', () => {
+test('five consecutive strikes complete a perfect three-frame game', () => {
   const { game, a, step, input, players } = setUp('bowling')
+  for (const call of ['Strike', 'Double', 'Turkey', 'Four-Bagger', 'Five-Bagger']) {
+    input(0, 0)
+    const shot = a.shot
+    input(0, 0)
+    assert.equal(a.shot, shot)
+    step(2)
+    assert.equal(a.call, call)
+    assert.equal(a.last, 10)
+    step(2)
+  }
   input(0, 0)
-  const shot = a.shot
-  input(0, 0)
-  assert.equal(shot, a.shot)
-  step(2.5)
-  assert.equal(a.last, 10)
-  input(0.5, 0)
-  input(1, 0, false)
-  step(2.5)
-  assert.equal(a.last, 0)
-  input(0, 0)
-  step(2.5)
-  input(0, 0)
-  step(2.5)
-  assert.equal(a.count, 3)
-  assert.equal(a.score, 20)
+  step(4)
+  assert.ok(a.done)
+  assert.equal(a.count, 5)
+  assert.deepEqual(a.frames.map(marks), ['X', 'X', 'X X X'])
+  assert.equal(a.score, 90)
   const result = tally(game, players)
-  assert.equal(result.results[0].detail, '20/30 Pins')
-  assert.equal(result.results[0].points, 667)
+  assert.equal(result.results[0].detail, '90/90 Punkte')
+  assert.equal(result.results[0].points, 1000)
   assert.equal(result.results[1].points, 0)
+})
+
+test('the second ball hits only standing pins and a spare earns the next roll', () => {
+  const { a, step, input } = setUp('bowling')
+  input(.25, 0)
+  step(4)
+  assert.equal(a.last, 8)
+  assert.equal(a.standing.filter(Boolean).length, 2)
+  input(-.55, 0)
+  step(4)
+  assert.equal(a.last, 2)
+  assert.equal(a.call, 'Spare')
+  assert.equal(marks(a.frames[0]), '8 /')
+  assert.ok(a.standing.every(Boolean))
+  input(0, 0)
+  step(4)
+  assert.equal(a.score, 30)
+  assert.equal(bowlingScore([[10], [8, 2], [10, 10, 10]]), 70)
+  assert.equal(marks([10, 0, 10]), 'X – /')
+})
+
+test('a split leaves separated pins and a ball in the gutter cannot curve back', () => {
+  const { a, step, input } = setUp('bowling')
+  input(0, 0, true, .65)
+  step(4)
+  assert.equal(a.call, 'Split')
+  assert.ok(a.standing[6] && a.standing[9])
+  input(1, 0)
+  step(.1)
+  input(-1, 0, false)
+  step(2)
+  assert.equal(a.shot.gutter, 1)
+  assert.equal(a.call, 'Gutterball')
+  assert.equal(a.last, 0)
+})
+
+test('a final spare grants exactly one fill ball after two open frames', () => {
+  const { a, step, input } = setUp('bowling')
+  for (const x of [1, 1, 1, 1, .25, -.55]) {
+    input(x, 0)
+    step(4)
+  }
+  assert.equal(a.call, 'Spare')
+  assert.ok(!a.done && a.standing.every(Boolean))
+  input(0, 0)
+  step(4)
+  assert.ok(a.done)
+  assert.equal(a.score, 20)
+  assert.deepEqual(a.frames.map(marks), ['– –', '– –', '8 / X'])
+})
+
+test('tilt rejects jitter, allows fine aim and still reaches both edges', () => {
+  for (const id of ['bowling', 'archery', 'slalom']) {
+    assert.equal(tiltAxis(1, id), 0)
+    assert.ok(tiltAxis(5, id) > 0 && tiltAxis(5, id) < .11)
+    assert.ok(tiltAxis(20, id) > 2 * tiltAxis(10, id))
+    assert.equal(tiltAxis(45, id), 1)
+    assert.equal(tiltAxis(-45, id), -1)
+  }
+})
+
+test('bowling responds to a forward push and ignores down, lateral and backward movement', () => {
+  assert.equal(forwardPush(null, 30, 0), 0)
+  assert.equal(forwardPush({ y: 7 }, 0, 0), 7)
+  assert.ok(forwardPush({ y: 8, z: -4.6 }, 30, 0) > 9)
+  assert.equal(forwardPush({ x: 7 }, 0, 90), 7)
+  assert.equal(forwardPush({ y: -7 }, 0, 0, { y: -7, z: -9.8 }), 7)
+  assert.equal(forwardPush({ y: 7 }, 0, 0, { y: 7, z: -9.8 }), 0)
+  assert.equal(forwardPush({ y: 0 }, 30, 0, { y: 4.9, z: 8.5 }), 0)
+  assert.equal(forwardPush({ z: -10 }, 30, 0), 0)
+  assert.equal(forwardPush({ y: -8 }, 0, 0), 0)
+  assert.equal(forwardPush({ x: 9, y: 4 }, 0, 0), 0)
 })
 
 test('a range has a fixed target, distance and crosswind for every player and shot', () => {
