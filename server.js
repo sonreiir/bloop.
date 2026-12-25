@@ -5,6 +5,7 @@ import { randomUUID, randomInt } from 'node:crypto'
 import { Server } from 'socket.io'
 import QRCode from 'qrcode'
 import { deck, round, answer, shuffle, tally } from './engine.js'
+import { spawn, steer, step, tickMs } from './lobby.js'
 import { games } from './public/games.js'
 
 const app = express()
@@ -69,6 +70,8 @@ function sync(r, only) {
       players: r.players.map((x) => ({
         id: x.id,
         name: x.name,
+        slot: x.avatar.slot,
+        avatar: r.phase === 'lobby' ? x.avatar : undefined,
         score: x.score,
         online: !!x.socket?.connected,
         done: g && Object.hasOwn(g.answers, x.id),
@@ -93,7 +96,25 @@ function sync(r, only) {
     })
   }
 }
+function stopWalking(r) {
+  clearInterval(r.walkTimer)
+  r.walkTimer = null
+  for (const p of r.players) p.motion = null
+}
+function move(r, p, stick) {
+  steer(p, stick, Date.now())
+  if (!p.motion || r.walkTimer) return
+  r.walkTimer = setInterval(() => {
+    const now = Date.now()
+    const changes = r.players.map((x) => step(x, now)).filter(Boolean)
+    if (changes.length) {
+      for (const x of all(r)) x.socket?.emit('walk', changes)
+    }
+    if (!r.players.some((x) => x.motion)) stopWalking(r)
+  }, tickMs)
+}
 function next(r) {
+  stopWalking(r)
   r.result = null
   r.index++
   r.phase = 'play'
@@ -130,6 +151,7 @@ function finish(r) {
 }
 function lobby(r) {
   clearTimeout(r.timer)
+  stopWalking(r)
   r.version++
   r.phase = 'lobby'
   r.game = r.result = null
@@ -139,6 +161,7 @@ function lobby(r) {
 }
 function close(r) {
   clearTimeout(r.timer)
+  stopWalking(r)
   rooms.delete(r.code)
   for (const p of all(r))
     if (p.socket) {
@@ -183,7 +206,7 @@ io.on('connection', (s) => {
     if (!name || name.length > 16) return error('Wähle einen Namen mit 1–16 Zeichen.')
     if (r.players.some((p) => p.name.toLowerCase() === name.toLowerCase()))
       return error('Name schon vergeben.')
-    const p = { name, id: randomUUID(), token: randomUUID(), score: 0 }
+    const p = { name, id: randomUUID(), token: randomUUID(), score: 0, avatar: spawn(r.players) }
     r.players.push(p)
     attach(s, r, p)
   })
@@ -202,6 +225,15 @@ io.on('connection', (s) => {
     if (!r || !data || data.version !== r.version || p.socket !== s) return
     const { type, value } = data
     const host = p === r.host
+    if (type === 'move' || type === 'jump') {
+      if (host || r.phase !== 'lobby') return
+      if (type === 'move') return move(r, p, value)
+      const now = Date.now()
+      if (now - (p.lastJump || 0) < 500) return
+      p.lastJump = now
+      for (const x of all(r)) x.socket?.emit('jump', p.avatar.slot)
+      return
+    }
     if (type === 'answer' && active(r)) {
       const now = Date.now(),
         g = r.game
@@ -252,6 +284,7 @@ io.on('connection', (s) => {
   s.on('disconnect', () => {
     const { r, p } = s.data
     if (!r || p.socket !== s) return
+    p.motion = null
     p.socket = null
     r.lastDisconnect = Date.now()
     sync(r)

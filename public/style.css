@@ -371,38 +371,13 @@ input[name='code'] {
   z-index: 5;
   text-align: center;
 }
-.lobby,
 .stage {
   width: min(92%, 1120px);
   margin: clamp(24px, 6vh, 90px) auto;
   padding-bottom: 32px;
 }
-.lobby.tv {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 30px;
-  align-items: center;
-}
 .panel {
   min-width: 0;
-}
-.code {
-  font-size: clamp(56px, 6vw, 90px);
-  letter-spacing: 0.1em;
-  padding-left: 0.1em;
-}
-#qr img {
-  width: min(60%, 27vh);
-  display: block;
-  margin: 10px auto;
-  border: var(--line);
-  border-radius: 16px;
-}
-#qr strong {
-  font-size: 1.4rem;
-}
-.joinbox p {
-  margin: 6px 0 21px;
 }
 .party,
 .seq,
@@ -412,7 +387,7 @@ input[name='code'] {
   gap: 8px;
   margin-top: 12px;
 }
-.player,
+.party .player,
 .seq i {
   display: flex;
   align-items: center;
@@ -437,26 +412,12 @@ input[name='code'] {
 .away {
   opacity: 0.5;
 }
-.settings p {
-  margin: 12px 0 22px;
-}
-.counts {
-  margin: 12px 0;
-  gap: 8px;
-}
-.counts button {
-  padding: 10px 0;
-  flex: 1;
-}
 small {
   display: block;
   margin-top: 20px;
 }
 .remote {
   max-width: 550px;
-}
-.remote .joinbox {
-  margin-bottom: 20px;
 }
 .stage {
   margin-top: 24px;
@@ -613,9 +574,6 @@ canvas {
   .panel {
     padding: 22px;
   }
-  .lobby.tv {
-    gap: 14px;
-  }
 }
 @media (max-width: 760px) {
   header {
@@ -670,12 +628,6 @@ canvas {
   }
   .card strong {
     font-size: 3.2vw;
-  }
-  .lobby.tv {
-    display: block;
-  }
-  .joinbox {
-    margin-bottom: 18px;
   }
   .option {
     padding: 10px 6px;
@@ -743,8 +695,7 @@ canvas {
     padding: 16px;
     border-radius: 20px;
   }
-  .stage,
-  .lobby {
+  .stage {
     margin: 24px auto;
   }
   .topline {

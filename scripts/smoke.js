@@ -20,6 +20,37 @@ async function open(path = '', mobile = false) {
   return p
 }
 const click = (p, action) => p.locator('[data-do="' + action + '"]').click()
+async function checkLobby(tv, a, b) {
+  const self = b.locator('.room .self')
+  const id = '#' + (await self.getAttribute('id'))
+  const start = Number(await self.getAttribute('data-x'))
+  const other = await a.locator('.self').getAttribute('data-x')
+  const input = await b.context().newCDPSession(b)
+  const stick = await b.locator('.stick').boundingBox()
+  const touch = (type, fraction) => input.send('Input.dispatchTouchEvent', {
+    type,
+    touchPoints: fraction ? [{ x: stick.x + stick.width * fraction, y: stick.y + stick.height / 2 }] : [],
+  })
+  await touch('touchStart', 0.5)
+  await touch('touchMove', 0.9)
+  await tv.waitForFunction(([id, x]) => +document.querySelector(id).dataset.x > x, [id, start])
+  // Changing settings must not replace the joystick under a player's thumb.
+  await click(a, 'count:1')
+  await b.waitForSelector('.settings h3:text("1 Runde")')
+  const afterChange = Number(await self.getAttribute('data-x'))
+  await tv.waitForFunction(([id, x]) => +document.querySelector(id).dataset.x > x, [id, afterChange])
+  await touch('touchEnd')
+  await tv.waitForSelector(id + ':not(.walking)')
+  const stopped = await tv.locator(id).getAttribute('data-x')
+  await b.tap('.jump')
+  await tv.waitForFunction((id) => document.querySelector(id + ' .jumper').getAnimations().length, id)
+  assert.equal(await a.locator('.self').getAttribute('data-x'), other)
+  for (const p of [a, b]) assert.equal(await p.locator(id).getAttribute('data-x'), stopped)
+  await b.reload()
+  await b.waitForSelector('.lobby')
+  assert.equal(await self.getAttribute('data-x'), stopped)
+  console.log('passed lobby touch controls, jump, position sync and reconnect')
+}
 try {
   const tv = await open()
   await click(tv, 'create')
@@ -35,9 +66,7 @@ try {
   await b.fill('[name=nick]', 'Sam')
   await b.click('form button')
   await tv.waitForSelector('.player:nth-child(2)')
-  await b.reload()
-  await b.waitForSelector('.lobby')
-  await click(a, 'count:1')
+  await checkLobby(tv, a, b)
   await tv.selectOption('#choice', 'quiz')
   await a.waitForFunction(() => document.querySelector('#choice')?.value === 'quiz')
   await tv.screenshot({ path: '/tmp/lobby.png' })

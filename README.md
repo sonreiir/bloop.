@@ -14,7 +14,8 @@ npm start
 1. Den Laptop per HDMI mit dem Fernseher verbinden und im Browser `http://localhost:3000` öffnen. Alternativ auf dem Fernseher die im Terminal ausgegebene LAN-Adresse mit Port 3000 aufrufen.
 2. **Raum erstellen** anklicken. Die Handys müssen den Computer erreichen können, etwa über dasselbe WLAN. Im Gast-WLAN kann die Kommunikation zwischen Geräten gesperrt sein.
 3. Mit der Handykamera den QR-Code scannen. Alternativ im Handy-Browser die Adresse unter dem QR-Code aufrufen, **Raum beitreten** wählen und den vierstelligen Buchstabencode eingeben.
-4. Ein Spiel oder den Party-Mix auswählen. Der Host und das erste verbundene Handy (★) können die Party starten und zwischen den Runden weiterschalten. Beim Verlassen des Hosts über die Tür-Schaltfläche wird der Raum geschlossen.
+4. In der Lobby bekommt jeder eine eigene Figur. Auf dem Handy ist dein Name gelb markiert. Zieh den Steuerknüppel zum Laufen und tippe auf **Hüpfen** zum Springen. Am Computer kannst du als Mitspieler die Pfeiltasten benutzen. Alle sehen die Bewegungen auf dem gemeinsamen Bildschirm und auf ihren Handys.
+5. Ein Spiel oder den Party-Mix auswählen. Der Host und das erste verbundene Handy (★) können die Party starten und zwischen den Runden weiterschalten. Beim Verlassen des Hosts über die Tür-Schaltfläche wird der Raum geschlossen.
 
 Ein Handy reicht zum Ausprobieren. Für Wer von uns?, Kritzelclub und Ausreden! braucht ihr mindestens zwei. Bei genau zwei Spielern entscheidet der Host über die Zeichnungen und Texte. Ab drei Spielern stimmen die Handys ab, ohne für sich selbst stimmen zu können. Alle anderen Spiele funktionieren auch allein.
 
@@ -28,7 +29,7 @@ Ein Handy reicht zum Ausprobieren. Für Wer von uns?, Kritzelclub und Ausreden! 
 ## Entwicklung und Tests
 
 - `npm run dev` startet den Server mit Node-Watch.
-- `npm test` testet die Regeln und Punktevergabe.
-- Bei laufendem Server führt `npm run smoke` einen Browsertest mit einem Host und zwei mobilen Browserkontexten aus. `npm run smoke -- --all` nimmt ein drittes Handy dazu und spielt alle zwölf Spiele durch. Chromium wird unter `/usr/bin/chromium` erwartet. Bei Bedarf `CHROMIUM` und `BASE_URL` setzen.
+- `npm test` testet die Lobby-Bewegung, die Regeln und die Punktevergabe.
+- Bei laufendem Server führt `npm run smoke` einen Browsertest mit einem Host und zwei mobilen Browserkontexten aus. Er prüft auch die Touch-Steuerung und die Position nach einer Wiederverbindung. `npm run smoke -- --all` nimmt ein drittes Handy dazu und spielt alle zwölf Spiele durch. Chromium wird unter `/usr/bin/chromium` erwartet. Bei Bedarf `CHROMIUM` und `BASE_URL` setzen.
 
 Die Spielbeschreibungen stehen in `public/games.js`, die Aufgaben in `prompts.js`, die Regeln in `engine.js` und der Raumablauf in `server.js`. Schriften werden lokal über die Fontsource-Pakete ausgeliefert.

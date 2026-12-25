@@ -1,0 +1,421 @@
+.lobby {
+  display: grid;
+  width: min(91%, 1460px, max(890px, 250dvh - 795px));
+  margin: clamp(14px, 1.8dvh, 48px) auto 20px;
+  gap: clamp(18px, 2.5dvh, 32px) 2vw;
+}
+.lobby.tv {
+  grid-template-columns: minmax(0, 1fr) 26%;
+}
+.lounge .row {
+  margin-bottom: 12px;
+}
+.lounge h2,
+.lounge .badge,
+.tip,
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lounge h2 {
+  font-size: clamp(32px, min(3.2vw, 5dvh), 50px);
+  gap: 16px;
+}
+.lounge .badge {
+  transform: rotate(-3deg);
+  padding: 3px 12px;
+}
+.joinbox {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 14px;
+}
+.code {
+  font-size: min(23cqw, 9vh, 88px);
+  letter-spacing: 0.08em;
+  padding-left: 0.08em;
+}
+#qr img {
+  width: min(82%, 29vh, 285px);
+  display: block;
+  margin: 10px auto;
+  border: var(--line);
+  border-radius: 16px;
+}
+#qr strong {
+  font-size: clamp(18px, 1.65vw, 27px);
+}
+.joinbox p {
+  margin-top: 12px;
+  font-size: clamp(15px, 1.3vw, 20px);
+}
+.settings:has(select) {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 0.95fr;
+  gap: 11px 3%;
+  padding: 11px 2%;
+  align-items: end;
+  text-align: left;
+}
+.settings label,
+.settings small {
+  margin: 0;
+}
+.settings select {
+  padding: 8px 14px;
+  min-height: 52px;
+  font: 1.2rem Display;
+  box-shadow: 0 4px var(--ink);
+}
+.counts {
+  margin-top: 6px;
+  gap: 8px;
+}
+.counts button {
+  padding: 0;
+  height: 52px;
+  flex: 1;
+}
+.settings .big {
+  height: 60px;
+  padding: 0 8px;
+}
+.settings p {
+  grid-column: span 2;
+  font-size: 15px;
+}
+.settings small {
+  text-align: center;
+  align-self: center;
+}
+/* Positions scale with the illustration on every screen. */
+.room {
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 960 / 504;
+  overflow: hidden;
+  border-radius: 26px;
+  border: var(--line);
+  background: #e59977 url(/room.svg) center / 100% 100% no-repeat;
+  box-shadow: 0 6px var(--ink);
+  isolation: isolate;
+}
+.room .player {
+  position: absolute;
+  width: 10%;
+  transform: translate(-50%, -100%);
+  transition: left 55ms linear, top 55ms linear;
+}
+.room .player::before {
+  content: '';
+  position: absolute;
+  bottom: -6%;
+  left: 16%;
+  width: 68%;
+  height: 17%;
+  background: #35184752;
+  border-radius: 50%;
+}
+.tag {
+  display: block;
+  position: absolute;
+  left: 50%;
+  bottom: 101%;
+  max-width: min(18cqw, var(--space));
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: white;
+  padding: 0.1em 0.5em 0.2em;
+  border-radius: 2em;
+  font: clamp(11px, 2.2cqw, 26px)/1.1 Display;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.self .tag {
+  background: var(--yellow);
+  border: 2px solid;
+  color: var(--ink);
+}
+.devil svg {
+  width: 100%;
+  overflow: visible;
+}
+.left .devil {
+  transform: scaleX(-1);
+}
+.devil .body {
+  transform-origin: 50% 85%;
+  animation: breathe 1.7s ease-in-out var(--delay) infinite alternate;
+}
+.eyes {
+  transform-origin: 50% 36%;
+  animation: blink 4s var(--delay) infinite;
+}
+.walking .body {
+  animation: bounce 0.18s ease-out infinite alternate;
+}
+.walking .feet {
+  transform-origin: 50% 88%;
+  animation: stride 0.13s linear infinite alternate;
+}
+@keyframes breathe {
+  to { transform: scale(1.02, 0.96); }
+}
+@keyframes blink {
+  0%, 90%, 96%, 100% { transform: scaleY(1); }
+  93% { transform: scaleY(0.08); }
+}
+@keyframes bounce {
+  to { transform: translateY(-7%) rotate(5deg); }
+}
+@keyframes stride {
+  from { transform: rotate(-20deg); }
+  to { transform: rotate(20deg); }
+}
+@media (prefers-reduced-motion) {
+  .devil * { animation: none !important; }
+}
+/* Phone controller */
+.lobby.remote {
+  width: 92%;
+  gap: 16px;
+  margin-top: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.remote .lounge h2 {
+  font-size: 29px;
+  gap: 9px;
+}
+.remote .lounge .badge {
+  font-size: 15px;
+  padding: 2px 8px;
+  gap: 5px;
+}
+.remote .code {
+  font-size: 1.25rem;
+}
+.remote .room {
+  border-radius: 20px;
+}
+.identity {
+  justify-content: center;
+  overflow-wrap: anywhere;
+  font: 1.22rem Display;
+}
+.identity svg {
+  width: 36px;
+}
+.pad-buttons {
+  margin: 8px auto 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 5%;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.stick,
+.jump {
+  width: clamp(132px, min(46vw, 22dvh), 192px);
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: var(--line);
+  border-radius: 50%;
+  aspect-ratio: 1;
+  touch-action: none;
+  cursor: pointer;
+}
+.stick {
+  background: #9371db;
+  box-shadow: inset 0 6px #6747b4, 0 5px var(--ink);
+}
+.stick i {
+  position: absolute;
+  width: 12%;
+  height: 8%;
+  background: var(--paper);
+  clip-path: polygon(50% 0, 0 100%, 100% 100%);
+  transform: rotate(var(--angle, 0deg)) translateY(-460%);
+}
+.stick i:nth-child(2) { --angle: 90deg; }
+.stick i:nth-child(3) { --angle: 180deg; }
+.stick i:nth-child(4) { --angle: 270deg; }
+.knob {
+  width: 45%;
+  aspect-ratio: 1;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: 50%;
+  box-shadow: inset 0 -7px #d5c9e6, 0 4px var(--ink);
+  z-index: 1;
+}
+.jump {
+  width: clamp(94px, min(31vw, 15dvh), 138px);
+  background: #ff84ae;
+  box-shadow: inset 0 -7px #ee5494, 0 5px var(--ink);
+  gap: 3px;
+  padding: 0 0 5px;
+  align-content: center;
+}
+.jump .icon {
+  width: 1.7em;
+  height: 1.7em;
+}
+.remote .settings:has(select) {
+  grid-template-columns: 1fr;
+  padding: 14px 16px;
+  gap: 11px;
+  font-size: 16px;
+}
+.remote .settings:has(select) > div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.remote .counts {
+  flex: 1;
+  gap: 5px;
+  margin: 0;
+}
+.remote .counts button {
+  height: 43px;
+  border-radius: 13px;
+}
+.remote .settings label {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+.remote .settings select {
+  font-size: 19px;
+  min-height: 43px;
+  margin: 0;
+}
+.remote .settings .big {
+  height: 50px;
+  margin-top: 4px;
+}
+.remote .settings small {
+  grid-row: 4;
+  font-size: 14px;
+}
+.remote .settings p {
+  grid-column: auto;
+  text-align: center;
+  line-height: 1.25;
+}
+.remote .settings:not(:has(select)) p {
+  margin: 12px 0;
+}
+@media (max-width: 1000px), (max-height: 700px) {
+  .lobby.tv {
+    grid-template-columns: minmax(0, 1fr) 28%;
+    gap: 18px;
+  }
+  .tip {
+    font-size: 16px;
+  }
+  .joinbox {
+    padding: 10px;
+  }
+  .joinbox p {
+    margin-top: 6px;
+    line-height: 1.25;
+  }
+  .tv .settings {
+    gap: 12px;
+  }
+  .tv .settings .big {
+    font-size: 20px;
+    gap: 6px;
+  }
+}
+@media (max-height: 850px) and (min-width: 761px) {
+  header:has(+ .lobby) {
+    padding-top: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .lobby.tv {
+    grid-template-columns: minmax(0, 1fr);
+    width: 92%;
+  }
+  .tip {
+    display: none;
+  }
+  .tv .settings:has(select) {
+    grid-template-columns: 1fr;
+    padding: 18px;
+  }
+  .settings p {
+    grid-column: auto;
+  }
+  .joinbox {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+  .joinbox .code {
+    font-size: min(11cqw, 58px);
+  }
+  #qr {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+  #qr img {
+    width: min(86%, 150px);
+    margin: 4px auto;
+  }
+  #qr strong {
+    font-size: 15px;
+  }
+}
+@media (max-height: 850px) {
+  .lobby.remote {
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .remote .pad-buttons {
+    margin-top: 4px;
+  }
+  .remote .settings:has(select) {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .remote .settings p {
+    font-size: 14px;
+  }
+}
+@media (max-height: 730px) and (orientation: portrait) {
+  .remote .identity {
+    display: none;
+  }
+  .remote .lounge .row {
+    margin-bottom: 7px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .lobby.remote {
+    grid-template-columns: minmax(0, 1fr) 42%;
+    max-width: 880px;
+    align-items: center;
+  }
+  .remote .settings {
+    grid-column: 1 / -1;
+  }
+  .remote .stick {
+    width: min(20vw, 40dvh);
+  }
+  .remote .jump {
+    width: min(15vw, 30dvh);
+    font-size: 17px;
+  }
+}

@@ -1,6 +1,7 @@
 import { games } from './games.js'
 import { hero } from './hero.js'
 import { picture } from './art.js'
+import { devil, playerColor, setupPad, updateRoom, walk, jump } from './lobby.js'
 
 const $ = (sel) => document.querySelector(sel)
 const app = $('#app'),
@@ -28,6 +29,8 @@ const paths = {
   close: '<path d="M5 5l14 14m0-14L5 19"/>',
   leave: '<path d="M10 3H4v18h6m-1-9h13m-5-5 5 5-5 5"/>',
   play: '<path d="M6 3l14 9-14 9Z" fill="currentColor"/>',
+  people: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2ZM16 4a4 4 0 0 1 0 7m3 3q4 2 3 7"/>',
+  up: '<path d="m4 12 8-8 8 8m-16 8 8-8 8 8" stroke-width="4"/>',
   shuffle: '<path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3"/>',
   games: '<path d="M6 3h12v5a6 6 0 1 1-12 0ZM6 5H2q0 7 5 6m11-6h4q0 7-5 6m-5 3v6m-5 1h10"/>',
 }
@@ -77,6 +80,7 @@ function help() {
   show(`<h2>So geht’s</h2><ol>
  <li><b>Raum erstellen</b>Öffnet diese Seite am Fernseher oder Laptop und erstellt einen Raum.</li>
  <li><b>Handys verbinden</b>Scannt den QR-Code oder gebt auf dieser Seite den Raumcode ein. Spielt mit bis zu 12 Leuten im selben Raum.</li>
+ <li><b>In der Lobby</b>Bewegt eure Figuren mit dem Steuerknüppel auf dem Handy oder den Pfeiltasten. Mit „Hüpfen“ könnt ihr die anderen begrüßen.</li>
  <li><b>Loslegen</b>Wählt ein Spiel oder den Party-Mix. Der Host und das erste Handy steuern die Runden. Alle spielen auf dem Handy, der Bildschirm zeigt die Aufgaben und Punkte.</li>
  </ol>${button('close', 'Alles klar!', 'yellow wide')}`)
 }
@@ -116,28 +120,50 @@ const answer = (value) => act('answer', value)
 const control = () => state.host || state.me === state.leader
 function party() {
   const { players, leader } = state
-  return `<div class="party">${players.map((p, i) => `<div class="player ${p.online ? '' : 'away'}"><i style="background:${games[i].color}">${escape(p.name.slice(0, 1).toUpperCase())}</i>${escape(p.name)} ${leader === p.id ? '★' : ''}${p.done ? ' ✓' : ''}</div>`).join('') || '<p>Warte auf Mitspieler …</p>'}</div>`
+  return `<div class="party">${players.map((p) => `<div class="player ${p.online ? '' : 'away'}"><i style="background:${playerColor(p)}">${escape(p.name.slice(0, 1).toUpperCase())}</i>${escape(p.name)} ${leader === p.id ? '★' : ''}${p.done ? ' ✓' : ''}</div>`).join('') || '<p>Warte auf Mitspieler …</p>'}</div>`
 }
 function lobby() {
-  const { code, players, host, count, choice } = state
+  const { host, code, players, me } = state
+  const self = players.find((p) => p.id === me)
+  return `<main class="lobby ${host ? 'tv' : 'remote'}">
+ <section class="lounge">
+   <div class="row">
+     <h2>Lobby <span class="badge">${icon('people')} <span id="online"></span></span></h2>
+     ${host ? `<span class="tip">${icon('phone')} Mit dem Handy herumlaufen</span>` : `<div>Raum <span class="code">${code}</span></div>`}
+   </div>
+   <div class="room" aria-label="Spieler in der Lobby"></div>
+ </section>
+ ${host ? `<section class="panel joinbox">
+    <h3>Raumcode</h3><div class="code">${code}</div>
+    <div id="qr"></div><p>QR-Code scannen oder<br>Raumcode eingeben</p>
+  </section>` : `<section class="gamepad">
+    <div class="identity"><span style="color:${playerColor(self)}">${devil}</span>${escape(self.name)}</div>
+    <div class="pad-buttons">
+      <div class="stick" role="group" aria-label="Zum Laufen ziehen oder Pfeiltasten drücken">
+        <i></i><i></i><i></i><i></i><div class="knob"></div>
+      </div>
+      <button class="jump">${icon('up')}Hüpfen</button>
+    </div>
+  </section>`}
+ <section class="panel settings"></section>
+ </main>`
+}
+function updateLobby() {
+  const { players, host, count, choice } = state
   const game = find(choice) || mix
   const n = players.filter((p) => p.online).length
-  const need = game.min
-  return `<main class="lobby ${host ? 'tv' : 'remote'}">
- <section class="panel joinbox"><h3>Raumcode</h3><div class="code">${code}</div>
- ${host ? `<div id="qr"></div><p>QR-Code scannen oder Code eingeben</p>` : `<h3>${escape(players.find((p) => p.id === state.me)?.name)} · Du bist dabei!</h3>`}
- <h3>Spieler · ${n}/12</h3>${party()}</section>
- <section class="panel settings"><h2>${control() ? 'Party einrichten' : 'Eure Party'}</h2>
- ${control() ? `<label>Spiel<select id="choice">${[mix, ...games].map((g) => `<option value="${g.id}" ${choice === g.id ? 'selected' : ''}>${g.name}</option>`).join('')}</select></label>` : `<h3>${game.name} · ${count} Runden</h3>`}
- <p>${game.info} ${['draw', 'joke'].includes(choice) ? 'Zu zweit stimmt der Host ab.' : ''}</p>
- ${
-   control()
-     ? `<h3>Runden</h3><div class="counts">${[1, 3, 5, 8, 10].map((v) => button('count:' + v, v, count === v ? 'yellow' : '')).join('')}</div>
- ${button('start', icon('play') + 'Party starten', 'yellow wide big', n < need ? 'disabled' : '')}
- <small>${n < need ? 'Mindestens ' + need + ' Spieler erforderlich' : host ? '★ Das erste Handy kann die Party mitsteuern.' : '★ Du steuerst die Party mit.'}</small>`
-     : '<b>Warte auf den Start …</b>'
- }
- </section></main>`
+  $('#online').textContent = n + '/12'
+  updateRoom(state)
+  const info = `${game.info} ${['draw', 'joke'].includes(choice) ? 'Zu zweit stimmt der Host ab.' : ''}`
+  const rounds = count === 1 ? '1 Runde' : count + ' Runden'
+  $('.settings').innerHTML = control()
+    ? `<label>Spiel<select id="choice">${[mix, ...games].map((g) => `<option value="${g.id}" ${choice === g.id ? 'selected' : ''}>${g.name}</option>`).join('')}</select></label>
+       <div>Runden<div class="counts">${[1, 3, 5, 8, 10].map((v) => button('count:' + v, v, count === v ? 'yellow' : '')).join('')}</div></div>
+       ${button('start', icon('play') + 'Party starten', 'yellow big', n < game.min ? 'disabled' : '')}
+       <p>${info}</p>
+       <small>${n < game.min ? 'Mindestens ' + game.min + ' Spieler erforderlich' : host ? '★ Das erste Handy steuert mit.' : '★ Du steuerst die Party mit.'}</small>`
+    : `<h3>${game.name} · ${rounds}</h3><p>${info}</p><b>Warte auf den Start …</b>`
+  if ($('#choice')) $('#choice').onchange = (e) => act('choice', e.target.value)
 }
 function qr() {
   if ($('#qr') && info)
@@ -213,26 +239,36 @@ function results() {
  ${results.map((p, i) => `<div class="score ${p.id === state.me ? 'mine' : ''}"><b>${results.findIndex((x) => x.score === p.score) + 1}. ${escape(p.name)}</b><span>${escape(p.detail)}</span><em>+${p.points}</em><strong>${p.score}</strong></div>`).join('')}
  ${control() ? button(final ? 'lobby' : 'advance', (final ? 'Zur Lobby' : 'Nächste Runde') + icon('next'), 'yellow wide') : '<p>Warte auf den Host …</p>'}</section>`
 }
-let offset = 0,
+let removePad,
+  offset = 0,
   sequence = [],
   drawing = false
+function cleanupPad() {
+  removePad?.()
+  removePad = null
+}
 function render(s) {
   state = s
   offset = s.now - Date.now()
   const key = [s.code, s.version, s.me, s.phase === 'results' ? s.leader : null, s.game?.done].join()
-  if (s.phase === 'lobby' || key !== lastKey) {
-    if (lastKey !== key) {
-      modal.close()
-      window.scrollTo(0, 0)
-    }
+  const changed = key !== lastKey
+  if (changed) {
+    cleanupPad()
+    modal.close()
+    window.scrollTo(0, 0)
     lastKey = key
     sequence = []
-    if (s.phase === 'lobby') {
+  }
+  if (s.phase === 'lobby') {
+    if (changed) {
       app.innerHTML = header(true) + lobby()
       qr()
-      if ($('#choice')) $('#choice').onchange = (e) => act('choice', e.target.value)
-      return
     }
+    if (!s.host && !removePad) removePad = setupPad(act)
+    updateLobby()
+    return
+  }
+  if (changed) {
     const g = find(s.game.id)
     app.innerHTML =
       header(true) +
@@ -425,7 +461,10 @@ socket.on('connect', () => {
   $('#offline').hidden = true
   if (session) enter(session)
 })
-socket.on('disconnect', () => ($('#offline').hidden = false))
+socket.on('disconnect', () => {
+  cleanupPad()
+  $('#offline').hidden = false
+})
 socket.on('joined', (data) => {
   session = data
   sessionStorage.dtm = JSON.stringify(data)
@@ -441,14 +480,16 @@ socket.on('joined', (data) => {
       .catch(() => notice('QR-Code nicht verfügbar. Bitte Raumcode nutzen.'))
 })
 socket.on('state', render)
+socket.on('walk', walk)
+socket.on('jump', jump)
 function race(taps) {
   const board = $('#race')
   if (!board) return
   const max = Math.max(30, ...Object.values(taps))
   board.innerHTML = state.players
-    .map((p, i) => {
+    .map((p) => {
       const n = taps[p.id] || 0
-      return `<div class="runner"><b>${escape(p.name)}</b><div><div style="width:${(100 * n) / max}%;background:${games[i].color}"></div></div><b>${n}</b></div>`
+      return `<div class="runner"><b>${escape(p.name)}</b><div><div style="width:${(100 * n) / max}%;background:${playerColor(p)}"></div></div><b>${n}</b></div>`
     })
     .join('')
 }
@@ -458,6 +499,7 @@ socket.on('taps', (n) => {
 })
 socket.on('notice', notice)
 socket.on('closed', () => {
+  cleanupPad()
   modal.close()
   delete sessionStorage.dtm
   session = state = info = null

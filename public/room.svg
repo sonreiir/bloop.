@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 504" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="boards" x2="0" y2="1">
+      <stop stop-color="#df8360"/><stop offset=".36" stop-color="#ffbb82"/><stop offset="1" stop-color="#f8a975"/>
+    </linearGradient>
+    <linearGradient id="wall" x2="0" y2="1">
+      <stop stop-color="#825acc"/><stop offset="1" stop-color="#c994e8"/>
+    </linearGradient>
+    <linearGradient id="night" x2="0" y2="1">
+      <stop stop-color="#3c3392"/><stop offset=".65" stop-color="#9854cf"/><stop offset="1" stop-color="#fe88ac"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#ffe76c" stop-opacity=".85"/><stop offset="1" stop-color="#ffcf51" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="paper" width="72" height="160" patternUnits="userSpaceOnUse">
+      <path d="M0 0h36v160H0Z" fill="#572e9f" opacity=".13"/>
+    </pattern>
+    <path id="shine" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10" fill="#fffae5" stroke="none"/>
+    <path id="star" d="M0-20L6-7 20-5 10 5 13 19 0 12-13 19-10 5-20-5-6-7Z"/>
+    <g id="bulb">
+      <circle r="27" cy="12" fill="url(#light)" stroke="none"/>
+      <path d="M-2 0v7h4V0Z"/>
+      <rect x="-6" y="5" width="12" height="16" rx="6" fill="#fff49e" stroke-width="2.5"/>
+      <path d="M-2 10v3" stroke="white" stroke-width="3"/>
+    </g>
+    <g id="woofer">
+      <circle r="19" fill="#1e1b40"/>
+      <circle r="14" fill="#69558b" stroke-width="2"/>
+      <circle r="7" fill="#343055" stroke-width="2"/>
+      <path d="M-11 0q1-8 9-10" fill="none" stroke="#ad95ce" stroke-width="2.5"/>
+    </g>
+    <g id="plant" stroke-width="3.5">
+      <path d="M-5-30Q-73-51-59-94Q-19-91-12-52Q-33-122-1-136Q26-118 8-63Q30-119 60-110Q63-69 17-44Q43-70 65-48Q53-28 3-28Z" fill="#5ed297"/>
+      <path d="M0-22Q-27-46-47-79M2-27Q-3-63-1-119M2-26Q26-81 49-99M8-31Q34-48 54-47" fill="none" stroke="#206264"/>
+      <path d="M-6-22Q-29-102-57-61Q-33-67-26-26ZM3-28Q17-82 48-68Q29-60 24-25" fill="#37ae86"/>
+      <path d="M-34-41H34L25-4Q22 4-22 0L-26-4Z" fill="#ff8760"/>
+      <path d="M-28-30L-25-19H26L28-30" fill="#c45957" stroke="none"/>
+      <rect x="-38" y="-44" width="76" height="15" rx="5" fill="#ffc16b"/>
+    </g>
+  </defs>
+  <g stroke="#281934" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- A strip of wallpaper above the wooden floor. -->
+    <path fill="url(#wall)" d="M-4-4H964V168H-4Z"/>
+    <path fill="url(#paper)" stroke="none" d="M0 0H960V150H0Z"/>
+    <path fill="#60458e" d="M-4 143H964V165H-4Z"/>
+    <path stroke="#e4b7f5" d="M0 148H960"/>
+    <path fill="url(#boards)" d="M-4 161H964V508H-4Z"/>
+    <g fill="none" stroke="#b65c53" stroke-width="2.5" opacity=".45">
+      <path d="M0 195H960M0 241H960M0 299H960M0 368H960M0 448H960"/>
+      <path d="M200 162l-19 33m295-33v33m319-33 20 33M54 195l-31 45m309-45-12 45m308-45 12 45m252-45 31 45M189 242l-30 57m330-57v56m240-56 26 57M46 300 0 365m312-66-18 68m325-68 20 70m249-70 42 70M145 369l-39 79m356-79-2 79m355-79 39 79M267 449l-14 55m417-55 14 55"/>
+      <path stroke-width="4" d="M57 269h43m-60 10h32m752-15h49m-37 9h11M16 410h51m88 11h18m624 6h32m42-20h38m-9 10h15M285 477h56m383 2h30"/>
+    </g>
+    <path d="M0 198H960M0 244H960M0 302H960M0 371H960M0 451H960" stroke="#ffda91" stroke-width="3" opacity=".58"/>
+    <!-- Oval gamepad rug -->
+    <ellipse cx="480" cy="356" rx="318" ry="115" fill="#9c4644" opacity=".43" stroke="none"/>
+    <ellipse cx="480" cy="349" rx="316" ry="115" fill="#1c817d"/>
+    <ellipse cx="480" cy="342" rx="316" ry="115" fill="#53d4be"/>
+    <ellipse cx="480" cy="342" rx="294" ry="101" fill="#50c5b8" stroke="#adf6d5" stroke-width="6"/>
+    <ellipse cx="480" cy="342" rx="277" ry="92" fill="none" stroke="#309d9e" stroke-width="3" stroke-dasharray="14 12"/>
+    <g fill="#9cebd2" stroke="none">
+      <path d="M385 366Q396 305 431 305H531Q565 305 577 366Q581 400 524 366H436Q377 401 385 366Z"/>
+      <path stroke="#51c5b8" stroke-width="12" d="M419 334h40m-20-14v28"/>
+      <circle fill="#51c5b8" cx="537" cy="327" r="9"/><circle fill="#51c5b8" cx="513" cy="341" r="9"/>
+      <use href="#star" transform="translate(288 343) rotate(-12) scale(1.1 .85)"/>
+      <use href="#star" transform="translate(672 343) rotate(12) scale(1.1 .85)"/>
+    </g>
+    <!-- Night skyline and moon -->
+    <rect x="311" y="-23" width="254" height="128" rx="9" fill="#635292"/>
+    <rect x="322" y="-20" width="232" height="117" fill="url(#night)"/>
+    <path d="M324 64h21V46h22v18h18V54h34v11h38V42h31V56h16V35h23V51h25V95H324Z" fill="#50398d" stroke="none"/>
+    <path d="M351 54v4m9-4v4m38 4v3m10-3v3m58-13v5m10-5v5m36-13v4m8 6v3m18 2v3" stroke="#ffc283" stroke-width="4"/>
+    <path d="M388 8a19 19 0 1 0 24 24q-30 4-24-24" fill="#fff7ac" stroke="none"/>
+    <use href="#shine" transform="translate(340 23) scale(.6)"/>
+    <use href="#shine" transform="translate(481 17) scale(.65)"/>
+    <use href="#shine" transform="translate(534 29) scale(.45)"/>
+    <path d="M431-5h12v90h-12Z" fill="#8070ac"/>
+    <!-- Posters, tapes and stars -->
+    <g transform="translate(241 64) rotate(-10)" stroke-width="3">
+      <path d="M-36-40H36V42H-36Z" fill="#ffeacb"/>
+      <path d="M-29-33H29V30H-29Z" fill="#fb769f" stroke="none"/>
+      <use href="#star" transform="rotate(13) scale(1.07)" fill="#ffde47"/>
+      <path d="M-5-3v4m11-4v4" stroke-width="4"/>
+      <path d="M-14-46H14v12H-14Z" fill="#eccba1" stroke="none"/>
+    </g>
+    <g transform="translate(676 52) rotate(7)" stroke-width="3.5">
+      <rect x="-41" y="-46" width="82" height="92" fill="#6c49c2"/>
+      <path d="M-32-37H32V37H-32Z" fill="#35295f" stroke="none"/>
+      <path d="M10-34-22 5H-3L-12 34 22-8H3Z" fill="#ffdf4f" stroke="#ff75ae"/>
+      <use href="#shine" transform="translate(-22 -20) scale(.5)"/><use href="#shine" transform="translate(22 17) scale(.5)"/>
+    </g>
+    <use href="#shine" transform="translate(193 56) scale(.76)"/>
+    <use href="#shine" transform="translate(597 55)"/>
+    <use href="#shine" transform="translate(770 64) scale(.8)"/>
+    <use href="#shine" transform="translate(946 82)"/>
+    <!-- Twinkling party lights -->
+    <path d="M-5-10Q161 57 310-4M562-5Q725 72 963-13" fill="none"/>
+    <use href="#bulb" x="30" y="2"/><use href="#bulb" x="96" y="19"/>
+    <use href="#bulb" x="164" y="25"/><use href="#bulb" x="230" y="19"/>
+    <use href="#bulb" x="291" y="3"/><use href="#bulb" x="588" y="6"/>
+    <use href="#bulb" x="651" y="24"/><use href="#bulb" x="718" y="32"/>
+    <use href="#bulb" x="785" y="32"/><use href="#bulb" x="852" y="23"/>
+    <use href="#bulb" x="919" y="2"/>
+    <g fill="#763858" opacity=".38" stroke="none">
+      <ellipse cx="120" cy="184" rx="121" ry="22"/>
+      <ellipse cx="432" cy="183" rx="191" ry="23"/>
+      <ellipse cx="712" cy="180" rx="124" ry="23"/>
+      <ellipse cx="878" cy="179" rx="78" ry="17"/>
+    </g>
+    <use href="#plant" transform="translate(885 179) rotate(4)"/>
+    <use href="#plant" transform="translate(211 185) scale(.65)"/>
+    <!-- Arcade cabinet -->
+    <g transform="translate(47 39)">
+      <path fill="#4a387a" d="M-6 2l30-7h88l12 28-11 53 13 14v23l-9-2-2 34-28 9H1L0 98l8-70Z"/>
+      <path fill="#8653cc" d="M0 98h90l-4 56H1Z"/>
+      <path fill="#332049" d="M9 20h92l-6 69H1Z"/>
+      <path fill="#372b5c" stroke="#8bd4e4" stroke-width="3" d="M21 32H89L83 75H15Z"/>
+      <path d="M29 36H42L20 63l2-18ZM52 36H62L34 71H24Z" fill="#625088" stroke="none"/>
+      <use href="#star" transform="translate(54 54) scale(.72)" fill="#ffde65"/>
+      <path fill="#ff70a9" d="M-6 2h100l7 22H0Z"/>
+      <path d="M21 9l-5 8M35 9l-5 8m40-8-5 8m19-8-5 8" stroke="#ffda50" stroke-width="5"/>
+      <path fill="#ffb953" d="M1 81h95L90 99H-10Z"/>
+      <path fill="#ee607f" d="M-10 99H90v10H-10Z"/>
+      <path d="M21 91l2-14"/>
+      <circle cx="23" cy="77" r="7" fill="#fa4d79" stroke-width="3"/>
+      <path d="M57 91h5m8-3h5" stroke-width="6"/>
+      <rect x="28" y="117" width="26" height="18" rx="3" fill="#382856" stroke-width="3"/>
+      <path stroke="#ff797a" d="M37 123v5m8-5v5"/>
+    </g>
+    <!-- Couch and cushions -->
+    <g transform="translate(268 73)">
+      <path d="M24 96H52L46 118H26ZM274 96H302L300 118H280Z" fill="#633552"/>
+      <rect x="13" y="0" width="300" height="89" rx="24" fill="#e24f78"/>
+      <rect x="24" y="1" width="139" height="69" rx="20" fill="#ff8292"/>
+      <rect x="163" y="1" width="139" height="69" rx="20" fill="#ff8292"/>
+      <path d="M42 13h78m55 3q4-5 17-5h77" stroke="#ffb1b8" stroke-width="6"/>
+      <path d="M92 32l5 4 5-5m118 0 5 4 5-5" fill="none" stroke="#d15272"/>
+      <rect x="18" y="64" width="290" height="45" rx="13" fill="#d9486c"/>
+      <path d="M29 54H296L311 76Q313 90 298 90H29Q13 90 16 75Z" fill="#ff8995"/>
+      <path d="M163 54v34M50 66h97m31 0h98" stroke-width="3"/>
+      <path d="M40 43Q-4 29-1 63L4 100Q7 113 37 108L46 64Q49 50 40 43ZM286 43Q330 29 327 63L322 100Q319 113 289 108L280 64Q277 50 286 43Z" fill="#f35c7c"/>
+      <path d="M7 56q3-11 23-8m263 3q15-8 24 2" fill="none" stroke="#ffacb2" stroke-width="5"/>
+      <g transform="translate(66 42) rotate(-15)">
+        <path d="M-23-21Q0-17 23-21Q18 0 23 22Q0 17-23 22Q-18 0-23-21" fill="#ffdd4a"/>
+        <use href="#shine" transform="scale(1.15)"/>
+      </g>
+      <g transform="translate(257 43) rotate(15)">
+        <path d="M-25-21Q0-15 25-21Q21 0 25 21Q0 17-25 21Q-19 0-25-21" fill="#69e1ca"/>
+        <path d="M-19-10l10 9 10-9L11-1l9-9M-19 2l10 9L1 2l10 9 9-9" fill="none" stroke="#319b9e" stroke-width="3"/>
+      </g>
+    </g>
+    <!-- Record cabinet and boombox -->
+    <g transform="translate(630 89)">
+      <rect x="0" y="45" width="162" height="50" rx="5" fill="#cb6c53"/>
+      <rect x="12" y="57" width="138" height="29" rx="3" fill="#53344e"/>
+      <path d="M23 63v19m11-19v19m44-20v20m38-18 9 17" stroke="#f9b555" stroke-width="6"/>
+      <path d="M46 63v19m40-18 6 18m10-19 8 19m19-20 8 18" stroke="#b27ad9" stroke-width="7"/>
+      <path d="M66 64l-9 18m42-19 7 19" stroke="#f58191" stroke-width="6"/>
+      <rect x="-6" y="41" width="174" height="12" rx="5" fill="#ffb360"/>
+      <path d="M34-3v-14h93v14m-5 3 39-39" fill="none"/>
+      <rect x="10" y="-10" width="141" height="55" rx="8" fill="#8969cb"/>
+      <use href="#woofer" x="38" y="18"/><use href="#woofer" x="123" y="18"/>
+      <rect x="65" y="2" width="31" height="14" rx="3" fill="#6bffce" stroke-width="3"/>
+      <path d="M67 31v-6m9 6v-8m9 8v-6m9 6v-8"/>
+    </g>
+    <!-- Confetti -->
+    <g fill="none" stroke-width="6">
+      <path stroke="#e95c82" d="M67 243l-7 9m45 126 11-2m604 49 9 7m142-105 9-8m-641 78 7 6M548 487l7-6M365 216l-7 5"/>
+      <path stroke="#7467d7" d="M187 275l9 5M97 469l-10 6m190-24 10-3m574-65 2 10m-64-148 6-7M93 316l-10-4m643 176 9-5"/>
+      <path stroke="#fef193" d="M39 340l7-4m100 101 5 9m164 23-4 7m600-182-11 2m-90 141-3 10m-54-153 9 3M242 238l8-6"/>
+    </g>
+  </g>
+</svg>
